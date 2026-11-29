@@ -60,7 +60,8 @@ test('manifest contains exactly 11 plugins, 15 standalone skills and immutable r
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/ai/manifest.json')));
   assert.equal(manifest.marketplaces.flatMap(m => m.plugins).length, 11);
   assert.equal(manifest.skills.flatMap(m => m.names).length, 15);
-  for (const source of [...manifest.marketplaces, ...manifest.skills]) assert.match(source.ref, /^[a-f0-9]{40}$/);
+  for (const source of [...manifest.marketplaces.filter(m => m.name !== 'claude-plugins-official'), ...manifest.skills]) assert.match(source.ref, /^[a-f0-9]{40}$/);
+  assert.equal(manifest.marketplaces.find(m => m.name === 'claude-plugins-official').ref, 'main');
   assert.equal(manifest.skills.find(s => s.repo === 'heygen-com/hyperframes').names.length, 10);
 });
 test('fresh install installs BOTH CLIs without an opt-in and verifies versions', t => {
@@ -179,6 +180,14 @@ test('marketplace source collisions fail; preexisting refs are preserved with WA
   manager.plugins(true);
   assert.ok(state.output.some(line => line.startsWith('WARN marketplace')));
   assert.ok(!state.calls.some(c => c.includes('marketplace') && c.includes('add')));
+});
+test('only the reserved official marketplace may follow its required main branch', t => {
+  const { manager, manifest, state } = fixture(t);
+  manifest.marketplaces[0] = { name: 'claude-plugins-official', repo: 'anthropics/claude-plugins-official', ref: 'main', plugins: [] };
+  state.markets.push({ ...manifest.marketplaces[0] });
+  assert.doesNotThrow(() => manager.plugins(true));
+  manifest.marketplaces[0].repo = 'other/repo';
+  assert.throws(() => manager.plugins(true), /full commit SHA/);
 });
 test('both MCP installs use keyless HTTP and Claude user scope', t => {
   const { manager, state } = fixture(t);

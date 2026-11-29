@@ -4,7 +4,7 @@
     {
       "name": "claude-plugins-official",
       "repo": "anthropics/claude-plugins-official",
-      "ref": "0fbfda5a91f4adc311daca25acc99132f40f0b6e",
+      "ref": "main",
       "plugins": [
         "pyright-lsp",
         "typescript-lsp",

@@ -14,8 +14,10 @@ Login remains a manual user action. Bootstrap never logs in or writes tokens.
   Existing CLI versions are preserved, with `WARN` on pinned version drift;
   newly installed versions are verified before proceeding.
 - `config/ai/manifest.json`: four marketplaces, eleven Claude plugins, fifteen
-  standalone skills and the pinned `skills` installer version. All Git sources
-  use full commit SHAs. HyperFrames is deliberately pinned before upstream
+  standalone skills and the pinned `skills` installer version. Third-party Git
+  sources use full commit SHAs. Claude's reserved `claude-plugins-official`
+  marketplace rejects commit SHAs and requires a branch/tag, so it follows `main`.
+  HyperFrames is deliberately pinned before upstream
   retired the requested animation/core/creative/keyframes and workflow skills.
 - `config/claude/mcp-servers.json`: keyless HTTP MCP servers for both agents.
   **context7 is enabled by default** at `https://mcp.context7.com/mcp` for

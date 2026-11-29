@@ -170,7 +170,10 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
     if (!Array.isArray(markets) || !Array.isArray(installed)) throw new Error('Unsupported Claude plugin list JSON');
     for (const market of manifest.marketplaces) {
       slug(market.name);
-      if (!/^[\w.-]+\/[\w.-]+$/.test(market.repo) || !/^[a-f0-9]{40}$/.test(market.ref)) throw new Error('Marketplaces require a repository and full commit SHA');
+      // Claude reserves this name and explicitly rejects commit SHAs for it.
+      const officialBranch = market.name === 'claude-plugins-official'
+        && market.repo === 'anthropics/claude-plugins-official' && market.ref === 'main';
+      if (!/^[\w.-]+\/[\w.-]+$/.test(market.repo) || (!/^[a-f0-9]{40}$/.test(market.ref) && !officialBranch)) throw new Error('Third-party marketplaces require a repository and full commit SHA');
       let found = markets.find(item => item.name === market.name);
       if (found && found.repo !== market.repo) throw new Error(`Marketplace source collision: ${market.name}`);
       if (!found && install) {
