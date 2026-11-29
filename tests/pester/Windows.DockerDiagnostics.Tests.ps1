@@ -18,7 +18,7 @@ exit /b 0
         } else {
             $stub = @'
 #!/bin/sh
-printf '%s\n' "$*" >> "$DEVENV_DIAGNOSTIC_CALLS"
+printf '%s \n' "$*" >> "$DEVENV_DIAGNOSTIC_CALLS"
 [ "$1" = info ] && exit 1
 exit 0
 '@
@@ -30,7 +30,7 @@ exit 0
             $out = & pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'tests/ci/windows-docker-diagnostics.ps1') -Phase test 2>&1
             $LASTEXITCODE | Should -Be 0
             ($out -join "`n") | Should -Match 'DOCKER_INFO_EXIT=1'
-            $calls = @(Get-Content $env:DEVENV_DIAGNOSTIC_CALLS)
+            $calls = @(Get-Content $env:DEVENV_DIAGNOSTIC_CALLS | ForEach-Object { $_.Trim() })
             $calls.Count | Should -Be 3
             $calls[0] | Should -Be '--version'
             $calls[1] | Should -Be 'context show'

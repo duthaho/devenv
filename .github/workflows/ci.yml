@@ -181,6 +181,7 @@ jobs:
         run: ./tests/run.ps1
 
       - name: Observe Windows Docker after unit tests
+        if: always()
         shell: pwsh
         run: ./tests/ci/windows-docker-diagnostics.ps1 -Phase after-tests
 
