@@ -67,8 +67,12 @@ Commands, agents, hooks, LSP, bundled MCP and Claude runtime variables are not
 translated. Doctor reports these components as `SKIP`; a linked skill that needs
 Claude-specific runtime features may still require adaptation before use in Codex.
 
-context7 is added at Claude user scope and via `codex mcp add --url`, which writes
-the user `~/.codex/config.toml` (`$CODEX_HOME/config.toml` when configured).
+context7 is added at Claude user scope and by appending a missing server table
+to `~/.codex/config.toml` (`$CODEX_HOME/config.toml` when configured), as supported
+by [Codex's MCP configuration documentation](https://developers.openai.com/codex/mcp/).
+We avoid `codex mcp add --url` because it can initiate an interactive OAuth flow.
+Existing config bytes, comments and other servers remain unchanged. An inline
+`mcp_servers = {...}` table requires manual addition instead of being rewritten.
 Existing MCP settings are preserved; differing URLs produce `WARN`.
 No API key or secret is required. Context7's unauthenticated service limits apply.
 

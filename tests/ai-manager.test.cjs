@@ -46,7 +46,13 @@ function fixture(t, overrides = {}) {
     if (args.slice(0, 2).join(' ') === 'plugin install') {
       state.plugins.push({ id: args[2], scope: 'user', enabled: true, installPath: pluginRoot }); return '';
     }
-    if (args.slice(0, 2).join(' ') === 'mcp get') return state.mcp[`${tool}/${args[2]}`] ?? null;
+    if (args.slice(0, 2).join(' ') === 'mcp get') {
+      const existing = state.mcp[`${tool}/${args[2]}`];
+      if (existing !== undefined) return existing;
+      const config = path.join(overrides.options?.env?.CODEX_HOME || path.join(user, '.codex'), 'config.toml');
+      if (tool === 'codex' && fs.existsSync(config) && fs.readFileSync(config, 'utf8').includes('[mcp_servers."context7"]')) return fs.readFileSync(config, 'utf8');
+      return null;
+    }
     if (args.slice(0, 2).join(' ') === 'mcp add') {
       state.mcp[`${tool}/context7`] = 'https://mcp.context7.com/mcp'; return '';
     }
@@ -189,11 +195,42 @@ test('only the reserved official marketplace may follow its required main branch
   manifest.marketplaces[0].repo = 'other/repo';
   assert.throws(() => manager.plugins(true), /full commit SHA/);
 });
-test('both MCP installs use keyless HTTP and Claude user scope', t => {
-  const { manager, state } = fixture(t);
+test('MCP uses Claude user scope and writes Codex config without triggering OAuth', t => {
+  const { manager, state, user } = fixture(t);
   manager.servers(true, true, true);
   assert.ok(state.calls.some(c => c.join(' ') === 'claude mcp add --scope user --transport http context7 https://mcp.context7.com/mcp'));
-  assert.ok(state.calls.some(c => c.join(' ') === 'codex mcp add context7 --url https://mcp.context7.com/mcp'));
+  assert.ok(!state.calls.some(c => c[0] === 'codex' && c.includes('add')));
+  assert.match(fs.readFileSync(path.join(user, '.codex/config.toml'), 'utf8'), /url = "https:\/\/mcp.context7.com\/mcp"/);
+});
+test('adding Codex MCP preserves existing configuration bytes and is idempotent', t => {
+  const { manager, user } = fixture(t);
+  const config = path.join(user, '.codex/config.toml');
+  const original = '# keep comment\nmodel = "example"\n[mcp_servers.my_server]\nurl = "https://user.example"\n';
+  write(config, original);
+  manager.servers(true, false, true);
+  const once = fs.readFileSync(config, 'utf8');
+  assert.ok(once.startsWith(original));
+  manager.servers(true, false, true);
+  assert.equal(fs.readFileSync(config, 'utf8'), once);
+});
+test('Codex MCP respects CODEX_HOME and refuses inline tables without rewriting them', t => {
+  const { user } = fixture(t);
+  const codexHome = path.join(user, 'alternate-codex');
+  const config = path.join(codexHome, 'config.toml');
+  const original = 'mcp_servers = { mine = { url = "https://mine.example" } }\n';
+  write(config, original);
+  const manager = createManager({ user, env: { CODEX_HOME: codexHome }, json: () => [], run: () => null, output: () => {} });
+  assert.throws(() => manager.servers(true, false, true), /inline/);
+  assert.equal(fs.readFileSync(config, 'utf8'), original);
+  assert.ok(!fs.existsSync(path.join(user, '.codex/config.toml')));
+});
+test('Codex MCP writes to a configured CODEX_HOME instead of the default directory', t => {
+  const options = { env: {} };
+  const { user, manager } = fixture(t, { options });
+  options.env.CODEX_HOME = path.join(user, 'custom-codex');
+  manager.servers(true, false, true);
+  assert.match(fs.readFileSync(path.join(options.env.CODEX_HOME, 'config.toml'), 'utf8'), /mcp_servers/);
+  assert.ok(!fs.existsSync(path.join(user, '.codex/config.toml')));
 });
 test('existing MCP configuration is never replaced', t => {
   const { manager, state } = fixture(t);

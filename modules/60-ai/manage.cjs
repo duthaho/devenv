@@ -209,8 +209,18 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
         }
         let present = run(tool, ['mcp', 'get', entry.name, ...(tool === 'codex' ? ['--json'] : [])], true);
         if (present === null && install) {
-          run(tool, tool === 'claude' ? ['mcp', 'add', '--scope', 'user', '--transport', 'http', entry.name, entry.json.url]
-            : ['mcp', 'add', entry.name, '--url', entry.json.url]);
+          if (tool === 'claude') run(tool, ['mcp', 'add', '--scope', 'user', '--transport', 'http', entry.name, entry.json.url]);
+          else {
+            // `codex mcp add --url` can initiate OAuth. Configuration is the
+            // documented alternative and keeps bootstrap strictly login-free.
+            const configured = json('codex', ['mcp', 'list', '--json']);
+            if (!Array.isArray(configured) || configured.some(server => server.name === entry.name)) throw new Error('Cannot safely inspect existing Codex MCP configuration');
+            const file = path.join(env.CODEX_HOME || path.join(user, '.codex'), 'config.toml');
+            const previous = exists(file) ? fs.readFileSync(file, 'utf8') : '';
+            if (/^\s*(?:mcp_servers|"mcp_servers"|'mcp_servers')\s*=/m.test(previous)) throw new Error('Codex uses an inline mcp_servers table; add the manifest entry manually without replacing that table');
+            mkdir(path.dirname(file));
+            fs.writeFileSync(file, previous + `${previous.endsWith('\n') || !previous ? '' : '\n'}\n[mcp_servers.${JSON.stringify(entry.name)}]\nurl = ${JSON.stringify(entry.json.url)}\n`, { mode: 0o600 });
+          }
           present = run(tool, ['mcp', 'get', entry.name, ...(tool === 'codex' ? ['--json'] : [])]);
         }
         report(present === null ? 'FAIL' : present.includes(entry.json.url) ? 'PASS' : 'WARN', `${tool} MCP ${entry.name}${present !== null && !present.includes(entry.json.url) ? ' (existing configuration preserved; URL differs)' : ''}`);
