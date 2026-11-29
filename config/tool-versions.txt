@@ -4,7 +4,12 @@
 # Pinned release tools need sha256 per artifact.
 # Not managed here (OS package repos): gh fzf ripgrep bat zoxide cloudflared helm opentofu.
 
-codex.module=65-ai-cli
+claude.module=60-ai
+claude.source=npm
+claude.package=@anthropic-ai/claude-code
+claude.version=latest
+
+codex.module=60-ai
 codex.source=npm
 codex.package=@openai/codex
 codex.version=latest

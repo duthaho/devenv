@@ -1,0 +1,97 @@
+{
+  "skillsCliVersion": "1.9.1",
+  "marketplaces": [
+    {
+      "name": "claude-plugins-official",
+      "repo": "anthropics/claude-plugins-official",
+      "ref": "0fbfda5a91f4adc311daca25acc99132f40f0b6e",
+      "plugins": [
+        "pyright-lsp",
+        "typescript-lsp",
+        "security-guidance",
+        "pr-review-toolkit",
+        "commit-commands",
+        "frontend-design"
+      ]
+    },
+    {
+      "name": "skillhub",
+      "repo": "duthaho/skillhub",
+      "ref": "9c43fbafc249c42513b19e57c284ed48ef05591b",
+      "plugins": [
+        "coding-loop",
+        "research",
+        "daily"
+      ]
+    },
+    {
+      "name": "mattpocock",
+      "repo": "mattpocock/skills",
+      "ref": "255351f0a1d3a3a1b6fcf87200c1110f5e8c5777",
+      "plugins": [
+        "mattpocock-skills"
+      ]
+    },
+    {
+      "name": "ui-ux-pro-max-skill",
+      "repo": "nextlevelbuilder/ui-ux-pro-max-skill",
+      "ref": "968fb3156775cd86f2b2be8652fa25971b9ecacd",
+      "plugins": [
+        "ui-ux-pro-max"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "repo": "vercel-labs/skills",
+      "ref": "e7fd0e9e52f029fe87729d8185cb8caf7049f678",
+      "names": [
+        "find-skills"
+      ]
+    },
+    {
+      "repo": "vercel-labs/agent-browser",
+      "ref": "3f43a2affd9944298104b7bb39d5f241aef85e91",
+      "names": [
+        "agent-browser"
+      ]
+    },
+    {
+      "repo": "nutlope/hallmark",
+      "ref": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "names": [
+        "hallmark"
+      ]
+    },
+    {
+      "repo": "heygen-com/hyperframes",
+      "ref": "207c8a4daf6480d697f203784f1fd422727569e3",
+      "names": [
+        "hyperframes",
+        "hyperframes-animation",
+        "hyperframes-cli",
+        "hyperframes-core",
+        "hyperframes-creative",
+        "hyperframes-keyframes",
+        "hyperframes-registry",
+        "media-use",
+        "product-launch-video",
+        "faceless-explainer"
+      ]
+    },
+    {
+      "repo": "Panniantong/Agent-Reach",
+      "ref": "8d9ecc1f5521fe7d223cde782aaa4005695e2671",
+      "names": [
+        "agent-reach"
+      ]
+    },
+    {
+      "repo": "noamseg/interview-coach-skill",
+      "ref": "634a8dd8689e0420c21e5f0c8ae3cfa9e1a7ab7e",
+      "names": [
+        "interview-coach"
+      ]
+    }
+  ]
+}

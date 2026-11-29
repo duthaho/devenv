@@ -50,17 +50,17 @@ Describe 'lib/markers.ps1' {
         $original = Get-Content (Join-Path $env:DEVENV_ROOT 'config/tool-versions.txt') -Raw
         [IO.File]::WriteAllText($manifest, $original)
         $env:DEVENV_TOOL_VERSIONS_FILE = $manifest
-        $ai = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/65-ai-cli')
+        $ai = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/60-ai')
         $cloud = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli')
         $base = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/00-base')
         [IO.File]::WriteAllText($manifest, $original.Replace('codex.version=latest','codex.version=0.1.2'))
-        $changedAi = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/65-ai-cli')
+        $changedAi = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/60-ai')
         $changedCloud = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli')
         $changedBase = Get-DevenvModuleSha (Join-Path $env:DEVENV_ROOT 'modules/00-base')
         $changedAi | Should -Not -Be $ai
         $changedCloud | Should -Be $cloud
         $changedBase | Should -Be $base
-        $bashSha = (& bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$1"' -- (Join-Path $env:DEVENV_ROOT 'modules/65-ai-cli')).Trim()
+        $bashSha = (& bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$1"' -- (Join-Path $env:DEVENV_ROOT 'modules/60-ai')).Trim()
         $changedAi | Should -Be $bashSha
     }
 

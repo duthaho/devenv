@@ -38,6 +38,11 @@ if ($NonInteractive) { $env:DEVENV_NON_INTERACTIVE = '1' }
 
 function Test-CsvContains { param($Needle, $Csv) return @($Csv -split ',' | Where-Object { $_.Trim() -eq $Needle }).Count -gt 0 }
 
+# Selection aliases retained for one release.
+$Only = (($Only -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } else { $_ } }) -join ',')
+$Skip = (($Skip -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } else { $_ } }) -join ',')
+if ($From -in '60-claude','65-ai-cli') { $From = '60-ai' }
+
 # First-run (or -Reconfigure) curated menu: pick optional modules + languages.
 if (Test-DevenvMenuShouldShow -Reconfigure:$Reconfigure) {
     Invoke-DevenvMenu (Join-Path $Here 'modules/30-toolchains/mise.config.toml')
@@ -70,7 +75,7 @@ foreach ($mod in $mods) {
     if (-not (Test-Path $runnerPath)) { Write-DevenvWarn "${name}: no $runner, skipping"; continue }
 
     $sha = Get-DevenvModuleSha -ModuleDir $mod.FullName
-    if (-not $Force -and $sha -and (Test-DevenvDone -Module $name -Sha $sha)) {
+    if ($name -ne '60-ai' -and -not $Force -and $sha -and (Test-DevenvDone -Module $name -Sha $sha)) {
         Write-DevenvInfo "${name}: up-to-date (cached)"; continue
     }
 
@@ -88,7 +93,7 @@ foreach ($mod in $mods) {
         break
     }
 
-    if ($sha) { Set-DevenvDone -Module $name -Sha $sha }
+    if ($sha -and -not (Test-DevenvDone -Module $name -Sha $sha)) { Set-DevenvDone -Module $name -Sha $sha }
 }
 
 if ($failed) {

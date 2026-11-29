@@ -44,6 +44,12 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
+# Selection aliases retained for one release.
+_ai_aliases() { printf '%s\n' "$1" | sed -E 's/(^|,)(60-claude|65-ai-cli)(,|$)/\160-ai\3/g; s/(^|,)(60-claude|65-ai-cli)(,|$)/\160-ai\3/g'; }
+ONLY="$(_ai_aliases "$ONLY")"
+SKIP="$(_ai_aliases "$SKIP")"
+FROM="$(_ai_aliases "$FROM")"
+
 # First-run (or --reconfigure) curated menu: pick optional modules + languages.
 # Guarded so it stays inert under --non-interactive / CI / no-TTY / no gum.
 if devenv_menu_should_show "$RECONFIGURE"; then
@@ -84,7 +90,7 @@ for mod_dir in "${mods[@]}"; do
   fi
 
   sha="$(module_sha "$mod_dir" || echo "")"
-  if [ "$FORCE" -eq 0 ] && [ -n "$sha" ] && is_done "$name" "$sha"; then
+  if [ "$name" != "60-ai" ] && [ "$FORCE" -eq 0 ] && [ -n "$sha" ] && is_done "$name" "$sha"; then
     log_info "$name: up-to-date (cached)"
     continue
   fi
@@ -92,7 +98,7 @@ for mod_dir in "${mods[@]}"; do
   log_info "==> $name"
   if ! bash "$mod_dir/$runner"; then failed=1; log_err "$name failed"; break; fi
 
-  [ -n "$sha" ] && mark_done "$name" "$sha"
+  if [ -n "$sha" ] && ! is_done "$name" "$sha"; then mark_done "$name" "$sha"; fi
 done
 
 if [ "$failed" -ne 0 ]; then
