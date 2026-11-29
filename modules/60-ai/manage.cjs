@@ -46,7 +46,8 @@ function jsonCommand(tool, args) {
 function createManager({ user = os.homedir(), run = command, json = jsonCommand,
   manifest = readJson(path.join(root, 'config/ai/manifest.json')),
   mcp = readJson(path.join(root, 'config/claude/mcp-servers.json')),
-  env = process.env, output = console.log } = {}) {
+  env = process.env, output = console.log, platform = process.platform,
+  browserPaths, isArch = exists('/usr/bin/pacman') } = {}) {
   const claudeDir = env.CLAUDE_CONFIG_DIR || path.join(user, '.claude');
   const codexSkills = path.join(user, '.agents/skills');
   const claudeSkills = path.join(claudeDir, 'skills');
@@ -56,22 +57,71 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
   const report = (status, label) => { output(`${status} ${label}`); if (status === 'FAIL') failed = true; };
   const versions = Object.fromEntries(fs.readFileSync(env.DEVENV_TOOL_VERSIONS_FILE || path.join(root, 'config/tool-versions.txt'), 'utf8')
     .split(/\r?\n/).filter(line => line && !line.startsWith('#')).map(line => { const i = line.indexOf('='); return [line.slice(0, i), line.slice(i + 1)]; }));
-  function cli(tool, install) {
-    let version = run(tool, ['--version'], true);
+  function cli(tool, install, executable = tool) {
+    const skipped = ['claude', 'codex'].includes(tool) && env[`DEVENV_SKIP_${tool.toUpperCase()}_INSTALL`] === '1';
+    let version = run(executable, ['--version'], true);
     const pin = versions[`${tool}.version`];
-    if (!version && install && env[`DEVENV_SKIP_${tool.toUpperCase()}_INSTALL`] !== '1') {
+    if (!version && install && !skipped) {
       const pkg = versions[`${tool}.package`];
       if (!pkg || !pin) throw new Error(`Missing manifest version/package: ${tool}`);
       run('npm', ['install', '-g', pin === 'latest' ? pkg : `${pkg}@${pin}`]);
-      version = run(tool, ['--version']);
+      version = run(executable, ['--version']);
       if (pin !== 'latest' && version.match(/\d+\.\d+\.\d+/)?.[0] !== pin) throw new Error(`${tool} installed version differs from manifest`);
     }
     if (!version) {
-      report(install && env[`DEVENV_SKIP_${tool.toUpperCase()}_INSTALL`] === '1' ? 'SKIP' : 'FAIL', `${tool} MISSING`);
+      report(install && skipped ? 'SKIP' : 'FAIL', `${tool} MISSING`);
       return false;
     }
     report(pin !== 'latest' && version.match(/\d+\.\d+\.\d+/)?.[0] !== pin ? 'WARN' : 'PASS', `${tool} ${version.split('\n')[0]}`);
     return true;
+  }
+  function browser(install) {
+    // Match the managed layouts in agent-browser 0.45's install.rs. This is a
+    // filesystem check: upstream `doctor` auto-cleans daemon files, so it must
+    // not be used by our read-only doctor or by a repeat-run readiness check.
+    function findBrowser() {
+      const valid = file => { try { return fs.statSync(file).isFile(); } catch { return false; } };
+      if (env.AGENT_BROWSER_EXECUTABLE_PATH) return valid(env.AGENT_BROWSER_EXECUTABLE_PATH) ? env.AGENT_BROWSER_EXECUTABLE_PATH : null;
+      const managed = path.join(user, '.agent-browser/browsers');
+      const relative = platform === 'win32' ? ['chrome.exe', 'chrome-win64/chrome.exe']
+        : platform === 'darwin' ? ['Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+          'chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing',
+          'chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing']
+          : ['chrome', 'chrome-linux64/chrome', 'chrome-linux-arm64/chrome'];
+      if (exists(managed)) {
+        for (const dir of fs.readdirSync(managed).filter(name => name.startsWith('chrome-')).sort().reverse()) {
+          for (const rel of relative) { const file = path.join(managed, dir, rel); if (valid(file)) return file; }
+        }
+      }
+      const defaults = platform === 'win32' ? [env.PROGRAMFILES || env.ProgramFiles, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA]
+        .filter(Boolean).map(dir => path.join(dir, 'Google/Chrome/Application/chrome.exe'))
+        : platform === 'darwin' ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+          path.join(user, 'Applications/Google Chrome.app/Contents/MacOS/Google Chrome')]
+          : ['/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium'];
+      return (browserPaths || defaults).find(valid) || null;
+    }
+    let installed = findBrowser();
+    if (!installed && install && !env.AGENT_BROWSER_EXECUTABLE_PATH) {
+      if (platform === 'linux' && isArch) {
+        // Upstream --with-deps supports apt/dnf/yum only. Arch's official
+        // Chromium package supplies its browser and matching system libraries.
+        const args = ['-S', '--needed', '--noconfirm', 'chromium'];
+        if (process.getuid?.() === 0) run('pacman', args);
+        else run('sudo', ['pacman', ...args]);
+      } else run('agent-browser', ['install', ...(platform === 'linux' ? ['--with-deps'] : [])]);
+      installed = findBrowser();
+    }
+    report(installed ? 'PASS' : 'FAIL', `agent-browser browser ${installed ? 'available' : 'MISSING'}${!installed && env.AGENT_BROWSER_EXECUTABLE_PATH ? ' (check AGENT_BROWSER_EXECUTABLE_PATH)' : ''}`);
+    return !!installed;
+  }
+  function supportTools(install) {
+    for (const tool of manifest.tools || []) {
+      const ready = cli(slug(tool.name), install, slug(tool.command));
+      if (tool.name === 'agent-browser') {
+        if (ready) browser(install);
+        else report('FAIL', 'agent-browser browser: CLI MISSING');
+      }
+    }
   }
   function standalone(install) {
     let lock = exists(lockFile) ? readJson(lockFile).skills || {} : {};
@@ -228,11 +278,12 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
     }
   }
   return {
-    standalone, plugins, syncSkills, servers,
+    standalone, plugins, syncSkills, servers, supportTools, browser,
     execute(install) {
       if (install && env.DEVENV_SKIP_NPM_INSTALL === '1') { report('SKIP', '60-ai (DEVENV_SKIP_NPM_INSTALL=1)'); return 0; }
       const hasClaude = cli('claude', install);
       const hasCodex = cli('codex', install);
+      supportTools(install);
       if (hasClaude && !(install && env.DEVENV_SKIP_CLAUDE_INSTALL === '1')) plugins(install);
       else {
         const status = install && env.DEVENV_SKIP_CLAUDE_INSTALL === '1' ? 'SKIP' : 'FAIL';
@@ -255,8 +306,9 @@ if (require.main === module) {
     if (!['install', 'doctor', 'plan'].includes(process.argv[2])) throw new Error('Usage: manage.cjs install|doctor|plan');
     if (process.argv[2] === 'plan') {
       const manifest = readJson(path.join(root, 'config/ai/manifest.json'));
+      const tools = new Set(['claude', 'codex', ...(manifest.tools || []).map(tool => tool.name)]);
       console.log(JSON.stringify({ cliVersions: fs.readFileSync(path.join(root, 'config/tool-versions.txt'), 'utf8')
-        .split(/\r?\n/).filter(line => /^(claude|codex)\./.test(line)), ...manifest,
+        .split(/\r?\n/).filter(line => tools.has(line.split('.')[0])), ...manifest,
       mcp: readJson(path.join(root, 'config/claude/mcp-servers.json')) }, null, 2));
     } else process.exitCode = createManager().execute(process.argv[2] === 'install');
   } catch (error) { console.error(`FAIL 60-ai: ${error.message}`); process.exitCode = 1; }

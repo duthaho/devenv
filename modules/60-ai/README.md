@@ -9,32 +9,44 @@ Login remains a manual user action. Bootstrap never logs in or writes tokens.
 
 ## Manifests
 
-- `config/tool-versions.txt`: Claude and Codex npm package/version policy.
+- `config/tool-versions.txt`: AI CLIs and their runtime tools' npm version policy.
   `latest` preserves the existing version policy; exact versions are supported.
   Existing CLI versions are preserved, with `WARN` on pinned version drift;
   newly installed versions are verified before proceeding.
-- `config/ai/manifest.json`: four marketplaces, eleven Claude plugins, fifteen
-  standalone skills and the pinned `skills` installer version. Third-party Git
+- `config/ai/manifest.json`: two marketplaces, seven Claude plugins, one
+  standalone skill and the pinned `skills` installer version. Third-party Git
   sources use full commit SHAs. Claude's reserved `claude-plugins-official`
   marketplace rejects commit SHAs and requires a branch/tag, so it follows `main`.
-  HyperFrames is deliberately pinned before upstream
-  retired the requested animation/core/creative/keyframes and workflow skills.
 - `config/claude/mcp-servers.json`: keyless HTTP MCP servers for both agents.
   **context7 is enabled by default** at `https://mcp.context7.com/mcp` for
   version-specific library documentation. Remove its entry to opt out of future
   installs. Removing a manifest entry never uninstalls existing user settings.
 
-The eleven plugins are `pyright-lsp`, `typescript-lsp`, `security-guidance`,
-`pr-review-toolkit`, `commit-commands`, `frontend-design` (official),
-`coding-loop`, `research`, `daily` (skillhub), `mattpocock-skills` (mattpocock)
-and `ui-ux-pro-max` (ui-ux-pro-max-skill). Only one mattpocock source is declared.
-Existing duplicates outside this manifest are left alone.
+The seven plugins are `security-guidance`, `pyright-lsp`, `typescript-lsp`,
+`commit-commands`, `frontend-design` (claude-plugins-official), and
+`coding-loop`, `research` (skillhub). The only standalone skill is
+`agent-browser`, installed for Claude and Codex. The manifest does not include
+personal productivity packs, duplicate review/design skills or video workflows.
+Existing installations outside this approved set are preserved, never pruned.
 
-Standalone skills are `find-skills`, `agent-browser`, `hallmark`, `agent-reach`,
-`interview-coach`, and ten HyperFrames skills: `hyperframes`,
-`hyperframes-animation`, `hyperframes-cli`, `hyperframes-core`,
-`hyperframes-creative`, `hyperframes-keyframes`, `hyperframes-registry`,
-`media-use`, `product-launch-video`, `faceless-explainer`.
+The same module installs `pyright`, `typescript-language-server`, its required
+`typescript@6` runtime (`tsc`), and the `agent-browser` CLI from npm. Their exact
+versions are recorded in `config/tool-versions.txt` and verified after installation.
+Doctor checks each binary independently.
+
+Browser installation follows [the official agent-browser instructions](https://agent-browser.dev/installation).
+An existing managed or system Chrome/Chromium is reused. Otherwise, run
+`agent-browser install` on macOS/Windows, or `agent-browser install --with-deps`
+on apt/dnf/yum Linux to include system libraries. Arch uses the official
+`pacman -S --needed --noconfirm chromium` package because upstream's dependency
+installer does not support pacman. Package installation on Linux may require
+sudo. A custom `AGENT_BROWSER_EXECUTABLE_PATH` is preserved; an invalid path is
+reported instead of silently installing another browser.
+
+Doctor checks browser files without launching Chrome or running upstream
+`agent-browser doctor`, which auto-cleans daemon files. CI separately launches
+an isolated `about:blank` session and closes it, on all three OSes. Existing
+browser installations prevent repeat downloads and package-manager calls.
 
 ## Installation and repeat runs
 
@@ -88,7 +100,7 @@ markers cannot suppress the new module.
 `devenv doctor` reports each CLI, marketplace/plugin, standalone skill on each
 agent, plugin skill in Codex, and MCP entry. Missing required components are
 `FAIL` (nonzero exit); preserved version/config differences are `WARN`.
-Doctor never installs or modifies settings.
+Doctor never installs, launches browsers, cleans daemon state or modifies settings.
 
 ```sh
 node modules/60-ai/manage.cjs plan   # read-only declared install plan
@@ -108,6 +120,7 @@ Environment variables (no new secrets):
 | `CLAUDE_CONFIG_DIR` | Claude's configured user directory |
 | `CODEX_HOME` | Honored by the Codex CLI for MCP configuration |
 | `XDG_STATE_HOME` | Honored by skills CLI for the global lock |
+| `AGENT_BROWSER_EXECUTABLE_PATH` | Existing custom browser override, checked without modification |
 
 `DEVENV_AI_CLI_ENABLED`, `DEVENV_CLAUDE_PLUGIN_FILE` and the old clone-cache
 override are retired. For rollback, revert the PR and restore backed-up user

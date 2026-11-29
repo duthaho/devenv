@@ -14,6 +14,26 @@ codex.source=npm
 codex.package=@openai/codex
 codex.version=latest
 
+pyright.module=60-ai
+pyright.source=npm
+pyright.package=pyright
+pyright.version=1.1.414
+
+typescript.module=60-ai
+typescript.source=npm
+typescript.package=typescript
+typescript.version=6.0.3
+
+typescript-language-server.module=60-ai
+typescript-language-server.source=npm
+typescript-language-server.package=typescript-language-server
+typescript-language-server.version=6.1.0
+
+agent-browser.module=60-ai
+agent-browser.source=npm
+agent-browser.package=agent-browser
+agent-browser.version=0.45.0
+
 wrangler.module=35-cloud-cli
 wrangler.source=npm
 wrangler.package=wrangler

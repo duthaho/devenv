@@ -26,8 +26,16 @@ function fixture(t, overrides = {}) {
       throw new Error(`${tool} missing`);
     }
     if (tool === 'npm') {
-      const tool = args[2].startsWith('@anthropic') ? 'claude' : 'codex';
-      state.cli[tool] = state.installVersion || '1.2.3'; return '';
+      const pkg = args[2].replace(/@\d.*$/, '');
+      const executable = { '@anthropic-ai/claude-code': 'claude', '@openai/codex': 'codex', typescript: 'tsc' }[pkg] || pkg;
+      state.cli[executable] = state.installVersion || args[2].match(/@(\d+\.\d+\.\d+)$/)?.[1] || '1.2.3'; return '';
+    }
+    if (tool === 'agent-browser' && args[0] === 'install') {
+      const platform = overrides.options?.platform || process.platform;
+      const relative = platform === 'win32' ? 'chrome.exe' : platform === 'darwin'
+        ? 'Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing' : 'chrome';
+      write(path.join(user, '.agent-browser/browsers/chrome-test', relative), 'browser fixture');
+      return '';
     }
     if (tool === 'npx') {
       const end = args.indexOf('--yes', 1);
@@ -62,13 +70,14 @@ function fixture(t, overrides = {}) {
     mcp: [{ name: 'context7', json: { type: 'http', url: 'https://mcp.context7.com/mcp' } }], output: line => state.output.push(line), ...overrides.options });
   return { user, manager, state, pluginRoot, manifest, run };
 }
-test('manifest contains exactly 11 plugins, 15 standalone skills and immutable refs', () => {
+test('manifest matches the approved two marketplaces, seven plugins and agent-browser skill', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/ai/manifest.json')));
-  assert.equal(manifest.marketplaces.flatMap(m => m.plugins).length, 11);
-  assert.equal(manifest.skills.flatMap(m => m.names).length, 15);
+  assert.deepEqual(manifest.marketplaces.map(m => m.name), ['claude-plugins-official', 'skillhub']);
+  assert.deepEqual(manifest.marketplaces.flatMap(m => m.plugins), ['security-guidance', 'pyright-lsp', 'typescript-lsp', 'commit-commands', 'frontend-design', 'coding-loop', 'research']);
+  assert.deepEqual(manifest.skills.map(s => ({ repo: s.repo, names: s.names })), [{ repo: 'vercel-labs/agent-browser', names: ['agent-browser'] }]);
   for (const source of [...manifest.marketplaces.filter(m => m.name !== 'claude-plugins-official'), ...manifest.skills]) assert.match(source.ref, /^[a-f0-9]{40}$/);
   assert.equal(manifest.marketplaces.find(m => m.name === 'claude-plugins-official').ref, 'main');
-  assert.equal(manifest.skills.find(s => s.repo === 'heygen-com/hyperframes').names.length, 10);
+  assert.deepEqual(manifest.tools.map(tool => tool.command), ['pyright', 'tsc', 'typescript-language-server', 'agent-browser']);
 });
 test('fresh install installs BOTH CLIs without an opt-in and verifies versions', t => {
   const { manager, state } = fixture(t);
@@ -304,4 +313,63 @@ test('command runner supports real PATH shims and propagates external failures',
     assert.equal(command('ai-test-tool', ['fail'], true), null);
     assert.throws(() => command('ai-test-tool', ['fail']), /failed \(7\)/);
   } finally { process.env.PATH = before; }
+});
+test('support tools install pinned LSP runtimes and browser CLI, then reuse them', t => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/ai/manifest.json')));
+  const { manager, state } = fixture(t, { options: { manifest, browserPaths: [], isArch: false } });
+  manager.supportTools(true);
+  assert.deepEqual(Object.keys(state.cli).sort(), ['agent-browser', 'pyright', 'tsc', 'typescript-language-server']);
+  assert.equal(state.calls.filter(call => call[0] === 'npm').length, 4);
+  assert.ok(state.calls.some(call => call.join(' ') === 'npm install -g typescript@6.0.3'));
+  assert.ok(state.output.includes('PASS agent-browser browser available'));
+  state.calls.length = 0;
+  manager.supportTools(true);
+  assert.ok(state.calls.every(call => !call.includes('install')));
+});
+test('doctor reports each missing support binary without installing or touching browser state', t => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/ai/manifest.json')));
+  const { manager, state, user } = fixture(t, { options: { manifest, browserPaths: [] } });
+  manager.supportTools(false);
+  for (const tool of manifest.tools) assert.ok(state.output.includes(`FAIL ${tool.name} MISSING`));
+  assert.ok(state.calls.every(call => call[1] === '--version'));
+  assert.ok(!fs.existsSync(path.join(user, '.agent-browser')));
+});
+test('browser install uses upstream system dependencies only for Linux', t => {
+  for (const platform of ['linux', 'darwin', 'win32']) {
+    const { manager, state } = fixture(t, { options: { platform, browserPaths: [], isArch: false } });
+    assert.equal(manager.browser(true), true);
+    assert.deepEqual(state.calls, [['agent-browser', 'install', ...(platform === 'linux' ? ['--with-deps'] : [])]]);
+  }
+});
+test('browser doctor is read-only and a cleared browser cache is repaired on install', t => {
+  const { manager, user, state } = fixture(t, { options: { browserPaths: [], isArch: false } });
+  assert.equal(manager.browser(false), false);
+  assert.equal(state.calls.length, 0);
+  manager.browser(true);
+  fs.rmSync(path.join(user, '.agent-browser/browsers'), { recursive: true });
+  state.calls.length = 0;
+  assert.equal(manager.browser(true), true);
+  assert.equal(state.calls.length, 1);
+});
+test('custom browser override is reused or reported invalid without downloading replacements', t => {
+  const options = { env: { AGENT_BROWSER_EXECUTABLE_PATH: 'missing-custom-chrome' }, browserPaths: [] };
+  const { manager, user, state } = fixture(t, { options });
+  assert.equal(manager.browser(true), false);
+  assert.equal(state.calls.length, 0);
+  options.env.AGENT_BROWSER_EXECUTABLE_PATH = path.join(user, 'custom-chrome');
+  write(options.env.AGENT_BROWSER_EXECUTABLE_PATH, 'custom browser fixture');
+  assert.equal(manager.browser(true), true);
+  assert.equal(state.calls.length, 0);
+});
+test('Arch uses its official Chromium package instead of unsupported --with-deps', t => {
+  const options = { platform: 'linux', browserPaths: [], isArch: true };
+  const { user, state } = fixture(t);
+  const browserPath = path.join(user, 'arch-chromium');
+  const calls = [];
+  const manager = createManager({ user, env: {}, ...options, browserPaths: [browserPath], output: line => state.output.push(line),
+    run: (tool, args) => { calls.push([tool, ...args]); write(browserPath, 'Arch Chromium fixture'); return ''; } });
+  assert.equal(manager.browser(true), true);
+  assert.ok(calls[0].includes('pacman'));
+  assert.deepEqual(calls[0].slice(-4), ['-S', '--needed', '--noconfirm', 'chromium']);
+  assert.ok(!calls[0].includes('--with-deps'));
 });

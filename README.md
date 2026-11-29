@@ -60,13 +60,15 @@ detection, WSL↔Windows interop, `mise`/`direnv` shell hooks, tool shims on
 | `35-cloud-cli`  | Opt-in Wrangler, cloudflared, and AWS CLI v2 (each independently selected)     | all (Wrangler requires npm)            |
 | `40-docker`     | Docker engine + `devenv` network + baseline compose stack                     | all                                    |
 | `50-ide`        | VS Code + Cursor + extension list + settings overlay                          | all (Linux: install warn-and-skip)     |
-| `60-ai`         | Claude + Codex by default, declared plugins/skills and context7 MCP             | all (Node >=22.20/npm from 30-toolchains) |
+| `60-ai`         | Claude + Codex, 7 plugins, agent-browser skill/CLI/browser, LSP tools + context7             | all (Node >=22.20/npm from 30-toolchains) |
 | `70-repos`      | Clone configured project repos + run per-repo setup                           | all                                    |
 | `80-gui`        | Opt-in GUI app bundle (Brewfile / winget.json)                                | mac/Linux/Windows (off by default)     |
 
 Claude Code and Codex are installed by default, including in non-interactive mode.
 [60-ai](modules/60-ai/README.md) documents the plugin/skill manifests, Codex skill
-links, CI skips, migration aliases and keyless context7 (enabled by default).
+links, LSP binaries, the agent-browser CLI/browser, CI skips, migration aliases
+and keyless context7 (enabled by default). Only two marketplaces and the
+agent-browser standalone skill are declared.
 
 ## Configuration
 

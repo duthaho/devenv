@@ -224,7 +224,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
-      - name: Install AI tools, verify doctor and repeat-run state
+      - name: Install approved AI set (2 marketplaces, 7 plugins, 1 skill), verify browser and repeat-run state
         shell: pwsh
         run: |
           if ($IsWindows) { & ./modules/60-ai/run.ps1 }
