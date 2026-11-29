@@ -115,6 +115,8 @@ Environment variables (no new secrets):
 | `DEVENV_SKIP_NPM_INSTALL=1` | Offline CI: skip all AI installation/configuration |
 | `DEVENV_SKIP_CLAUDE_INSTALL=1` | Skip Claude npm install and plugin registration/sync |
 | `DEVENV_SKIP_CODEX_INSTALL=1` | Skip Codex npm install |
+| `DEVENV_SKIP_AGENT_BROWSER_INSTALL=1` | Skip agent-browser CLI and browser installation (skill still installs) |
+| `DEVENV_SKIP_BROWSER_INSTALL=1` | Skip browser download/system packages while retaining CLI installation |
 | `DEVENV_TOOL_VERSIONS_FILE` | Override the CLI version manifest |
 | `DEVENV_CACHE_DIR` | Existing devenv cache override, including plugin adapters |
 | `CLAUDE_CONFIG_DIR` | Claude's configured user directory |
@@ -128,3 +130,8 @@ configuration if needed. Reverting repository code does not uninstall packages,
 remove plugins/skills or undo MCP registrations; remove those manually only
 after reviewing your user configuration. Third-party pins need security review
 before merge.
+
+CLI-specific skip flags do not disable the standalone skill installation for
+either agent, or MCP configuration for an already-installed agent. Use
+`DEVENV_SKIP_NPM_INSTALL=1` for a completely offline AI bootstrap. Doctor ignores
+installation skip flags and reports the actual missing components.

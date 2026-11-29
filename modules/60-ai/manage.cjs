@@ -101,6 +101,10 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
       return (browserPaths || defaults).find(valid) || null;
     }
     let installed = findBrowser();
+    if (!installed && install && env.DEVENV_SKIP_BROWSER_INSTALL === '1') {
+      report('SKIP', 'agent-browser browser MISSING (DEVENV_SKIP_BROWSER_INSTALL=1)');
+      return false;
+    }
     if (!installed && install && !env.AGENT_BROWSER_EXECUTABLE_PATH) {
       if (platform === 'linux' && isArch) {
         // Upstream --with-deps supports apt/dnf/yum only. Arch's official
@@ -116,6 +120,10 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
   }
   function supportTools(install) {
     for (const tool of manifest.tools || []) {
+      if (tool.name === 'agent-browser' && install && env.DEVENV_SKIP_AGENT_BROWSER_INSTALL === '1') {
+        report('SKIP', 'agent-browser CLI/browser (DEVENV_SKIP_AGENT_BROWSER_INSTALL=1)');
+        continue;
+      }
       const ready = cli(slug(tool.name), install, slug(tool.command));
       if (tool.name === 'agent-browser') {
         if (ready) browser(install);

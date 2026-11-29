@@ -373,3 +373,21 @@ test('Arch uses its official Chromium package instead of unsupported --with-deps
   assert.deepEqual(calls[0].slice(-4), ['-S', '--needed', '--noconfirm', 'chromium']);
   assert.ok(!calls[0].includes('--with-deps'));
 });
+test('CI can skip browser downloads while doctor still reports a missing browser', t => {
+  const { manager, state } = fixture(t, { options: { env: { DEVENV_SKIP_BROWSER_INSTALL: '1' }, browserPaths: [] } });
+  assert.equal(manager.browser(true), false);
+  assert.ok(state.output.includes('SKIP agent-browser browser MISSING (DEVENV_SKIP_BROWSER_INSTALL=1)'));
+  assert.equal(state.calls.length, 0);
+  manager.browser(false);
+  assert.ok(state.output.includes('FAIL agent-browser browser MISSING'));
+});
+test('CLI/browser CI skip preserves LSP installation and does not hide doctor failures', t => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, 'config/ai/manifest.json')));
+  const { manager, state } = fixture(t, { options: { manifest, env: { DEVENV_SKIP_AGENT_BROWSER_INSTALL: '1' }, browserPaths: [] } });
+  manager.supportTools(true);
+  assert.equal(state.calls.filter(call => call[0] === 'npm').length, 3);
+  assert.ok(!state.calls.some(call => call[0] === 'agent-browser'));
+  assert.ok(state.output.includes('SKIP agent-browser CLI/browser (DEVENV_SKIP_AGENT_BROWSER_INSTALL=1)'));
+  manager.supportTools(false);
+  assert.ok(state.output.includes('FAIL agent-browser MISSING'));
+});

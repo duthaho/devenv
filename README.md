@@ -70,6 +70,22 @@ links, LSP binaries, the agent-browser CLI/browser, CI skips, migration aliases
 and keyless context7 (enabled by default). Only two marketplaces and the
 agent-browser standalone skill are declared.
 
+### Intentionally excluded from the default AI environment
+
+| Excluded | Reason |
+| --- | --- |
+| `pr-review-toolkit` | Built-in `/code-review` and `coding-loop:done` cover the approved review workflow. |
+| `mattpocock-skills` | Duplicates the TDD, bugfix, review and research workflows in `coding-loop`. |
+| `ui-ux-pro-max`, `hallmark` | Overlap with the approved `frontend-design` plugin. |
+| `daily`, `interview-coach` | Personal workflows, outside the shared development environment. |
+| `agent-reach` | Overlaps with `research` and web search. |
+| `find-skills` | Skill discovery remains a manual choice outside the curated default set. |
+| `hyperframes`, `hyperframes-*`, `media-use`, `faceless-explainer`, `product-launch-video` | Belong at project scope in the `video-editor` repository. |
+
+context7 is enabled by default. Remove its entry from
+`config/claude/mcp-servers.json` to opt out of future registration. Existing user
+MCP settings and extensions outside the manifest are preserved, never pruned.
+
 ## Configuration
 
 | Path                     | Used by    | Purpose                                                          |
