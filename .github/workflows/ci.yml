@@ -138,9 +138,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Observe Windows Docker before Node setup
+        shell: pwsh
+        run: ./tests/ci/windows-docker-diagnostics.ps1 -Phase before-node
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22.22.2'
+
+      - name: Observe Windows Docker after Node setup
+        shell: pwsh
+        run: ./tests/ci/windows-docker-diagnostics.ps1 -Phase after-node
 
       - name: Install Pester
         shell: pwsh
@@ -171,6 +179,10 @@ jobs:
           https_proxy: http://127.0.0.1:9
           NO_PROXY: localhost,127.0.0.1
         run: ./tests/run.ps1
+
+      - name: Observe Windows Docker after unit tests
+        shell: pwsh
+        run: ./tests/ci/windows-docker-diagnostics.ps1 -Phase after-tests
 
       - name: Smoke bootstrap (mock op, fake dotfiles)
         shell: pwsh
