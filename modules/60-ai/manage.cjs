@@ -139,7 +139,8 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
       if (install && !sameLink) {
         if (lexists(target)) {
           const stat = fs.lstatSync(target);
-          const old = stat.isSymbolicLink() && exists(target) ? fs.realpathSync(target) : '';
+          const old = stat.isSymbolicLink() ? (exists(target) ? fs.realpathSync(target)
+            : path.resolve(path.dirname(target), fs.readlinkSync(target))) : '';
           if (!old.startsWith(path.resolve(cache) + path.sep)) throw new Error(`Codex skill collision: ${qualified}`);
           fs.unlinkSync(target);
         }
@@ -156,7 +157,9 @@ function createManager({ user = os.homedir(), run = command, json = jsonCommand,
         mkdir(codexSkills);
         fs.symlinkSync(adapter, target, 'junction');
       }
-      report(exists(path.join(target, 'SKILL.md')) && fs.readFileSync(path.join(target, 'SKILL.md'), 'utf8') === body ? 'PASS' : 'FAIL', `codex plugin skill ${qualified}`);
+      const linked = exists(adapter) && lexists(target) && fs.lstatSync(target).isSymbolicLink()
+        && exists(target) && fs.realpathSync(target) === fs.realpathSync(adapter);
+      report(linked && exists(path.join(target, 'SKILL.md')) && fs.readFileSync(path.join(target, 'SKILL.md'), 'utf8') === body ? 'PASS' : 'FAIL', `codex plugin skill ${qualified}`);
     }
     if (!folders.length) report('SKIP', `codex plugin ${id}: no portable SKILL.md`);
     report('SKIP', `codex plugin ${id}: commands/agents/hooks/LSP/MCP and Claude runtime variables are not ported`);

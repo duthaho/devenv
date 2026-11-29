@@ -140,6 +140,17 @@ test('plugin adapter refuses an existing unmanaged destination', t => {
   write(path.join(user, '.agents/skills/review-example-research/SKILL.md'), 'mine');
   assert.throws(() => manager.syncSkills('review@example', pluginRoot, {}, true), /collision/);
 });
+test('cleared managed adapter cache is repaired without overwriting foreign links', t => {
+  const { manager, pluginRoot, user } = fixture(t);
+  manager.syncSkills('review@example', pluginRoot, {}, true);
+  fs.rmSync(path.join(user, '.cache/devenv/codex-plugin-skills'), { recursive: true });
+  manager.syncSkills('review@example', pluginRoot, {}, true);
+  const target = path.join(user, '.agents/skills/review-example-research');
+  assert.ok(fs.existsSync(path.join(target, 'SKILL.md')));
+  fs.unlinkSync(target);
+  fs.symlinkSync(path.join(user, 'foreign-missing'), target, 'junction');
+  assert.throws(() => manager.syncSkills('review@example', pluginRoot, {}, true), /collision/);
+});
 test('plugin path traversal is rejected', t => {
   const { manager, pluginRoot, user } = fixture(t);
   write(path.join(user, 'escape/SKILL.md'), '---\nname: escape\n---\n');
