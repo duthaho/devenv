@@ -18,13 +18,27 @@ if ($dockerCommand) {
     & $dockerCommand.Source context show
     # Do not dump config, credentials, environment values or full server info.
     $serverInfo = @(& $dockerCommand.Source info --format 'SERVER_OS={{.OSType}} SERVER_VERSION={{.ServerVersion}}' 2>&1)
-    $probeSucceeded = $?
-    $infoExit = $LASTEXITCODE
-    if (-not $probeSucceeded -and $infoExit -eq 0) { $infoExit = 'not-started' }
+    Write-Output "DOCKER_SERVER_QUERY_EXIT=$LASTEXITCODE"
     $serverInfo | ForEach-Object {
         if ([string]$_ -match '^SERVER_OS=\w+ SERVER_VERSION=[\w.+-]+$') { Write-Output ([string]$_) }
     }
+    # Probe the exact command used by module 40 too. A formatted server query
+    # can succeed even if the CLI's full info/rendering path fails.
+    $rawInfo = @(& $dockerCommand.Source info 2>&1)
+    $probeSucceeded = $?
+    $infoExit = $LASTEXITCODE
+    if (-not $probeSucceeded -and $infoExit -eq 0) { $infoExit = 'not-started' }
     Write-Output "DOCKER_INFO_EXIT=$infoExit"
+    if ($infoExit -ne 0) {
+        $rawInfo | ForEach-Object {
+            $line = [string]$_
+            if ($line -match '(?i)^error|^fatal|error during connect|error response from daemon' -and
+                $line -notmatch '(?i)password|secret|token|authorization|bearer|api[_-]?key') {
+                $line = $line -replace '(?i)([a-z][a-z0-9+.-]*://)[^\s/@]+@', '${1}<redacted>@'
+                Write-Output ('DOCKER_INFO_ERROR=' + $line.Substring(0, [Math]::Min(400, $line.Length)))
+            }
+        }
+    }
 } else {
     Write-Output 'DOCKER_COMMAND_MISSING'
 }

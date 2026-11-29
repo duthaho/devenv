@@ -31,10 +31,11 @@ exit 0
             $LASTEXITCODE | Should -Be 0
             ($out -join "`n") | Should -Match 'DOCKER_INFO_EXIT=1'
             $calls = @(Get-Content $env:DEVENV_DIAGNOSTIC_CALLS | ForEach-Object { $_.Trim() })
-            $calls.Count | Should -Be 3
+            $calls.Count | Should -Be 4
             $calls[0] | Should -Be '--version'
             $calls[1] | Should -Be 'context show'
             $calls[2] | Should -Match '^info --format '
+            $calls[3] | Should -Be 'info'
         } finally {
             $env:PATH = $previousPath
             $env:DEVENV_DIAGNOSTIC_CALLS = $previousLog
