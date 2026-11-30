@@ -106,39 +106,39 @@ EOF
 }
 
 @test "menu_run enables only selected cloud CLI tools" {
-  _gum_stub "'35-cloud-cli' '50-ide'" "'node'"
+  _gum_stub "'35-cli-tools' '50-ide'" "'node'"
   # Replace the stub so its third invocation responds to the Cloudflare prompt.
   cat > "$STUBS/gum" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  *'Select optional modules'*) printf '%s\n' 35-cloud-cli 50-ide ;;
+  *'Select optional modules'*) printf '%s\n' 35-cli-tools 50-ide ;;
   *'Select languages'*) printf '%s\n' node ;;
-  *'Select cloud CLI tools'*) printf '%s\n' wrangler ;;
+  *'Select CLI tools'*) printf '%s\n' wrangler ;;
 esac
 EOF
   chmod +x "$STUBS/gum"
   unset DEVENV_CLOUD_WRANGLER DEVENV_CLOUD_CLOUDFLARED DEVENV_CLOUD_AWS
   devenv_menu_run "$MISE_CFG"
   [ "$DEVENV_CLOUD_WRANGLER" = "1" ]
-  [ -z "${DEVENV_CLOUD_CLOUDFLARED:-}" ]
-  [ -z "${DEVENV_CLOUD_AWS:-}" ]
+  [ "${DEVENV_CLOUD_CLOUDFLARED:-}" = "0" ]
+  [ "${DEVENV_CLOUD_AWS:-}" = "0" ]
 }
 
 @test "menu_run enables only selected platform CLI tools" {
   cat > "$STUBS/gum" <<'EOF'
 #!/usr/bin/env bash
 case "$*" in
-  *'Select optional modules'*) printf '%s\n' 45-platform-cli 50-ide ;;
+  *'Select optional modules'*) printf '%s\n' 35-cli-tools 50-ide ;;
   *'Select languages'*) printf '%s\n' node ;;
-  *'Select platform CLI tools'*) printf '%s\n' kubectl ;;
+  *'Select CLI tools'*) printf '%s\n' kubectl ;;
 esac
 EOF
   chmod +x "$STUBS/gum"
   unset DEVENV_PLATFORM_KUBECTL DEVENV_PLATFORM_HELM DEVENV_PLATFORM_OPENTOFU
   devenv_menu_run "$MISE_CFG"
   [ "$DEVENV_PLATFORM_KUBECTL" = "1" ]
-  [ -z "${DEVENV_PLATFORM_HELM:-}" ]
-  [ -z "${DEVENV_PLATFORM_OPENTOFU:-}" ]
+  [ "${DEVENV_PLATFORM_HELM:-}" = "0" ]
+  [ "${DEVENV_PLATFORM_OPENTOFU:-}" = "0" ]
 }
 
 @test "menu_run marks langs set even when none chosen" {
@@ -163,4 +163,40 @@ EOF
   run devenv_menu_run "$MISE_CFG"
   [ "$status" -ne 0 ]
   [ -z "${DEVENV_LANGS:-}" ]
+}
+
+@test "menu clears inherited flags for empty CLI selection and cancellation" {
+  local cancelled
+  for cancelled in 0 1; do
+    cat > "$STUBS/gum" <<EOF2
+#!/usr/bin/env bash
+case "\$*" in
+  *'Select optional modules'*) echo 35-cli-tools ;;
+  *'Select languages'*) echo node ;;
+  *'Select CLI tools'*) exit $cancelled ;;
+esac
+EOF2
+    chmod +x "$STUBS/gum"
+    export DEVENV_CLOUD_WRANGLER=1 DEVENV_PLATFORM_KUBECTL=1
+    devenv_menu_run "$MISE_CFG"
+    [ "$DEVENV_CLOUD_WRANGLER" = 0 ]
+    [ "$DEVENV_PLATFORM_KUBECTL" = 0 ]
+  done
+}
+
+@test "menu combines cloud and platform tools in one submenu" {
+  cat > "$STUBS/gum" <<'EOF2'
+#!/usr/bin/env bash
+case "$*" in
+  *'Select optional modules'*) echo 35-cli-tools ;;
+  *'Select languages'*) echo node ;;
+  *'Select CLI tools'*) printf '%s\n' wrangler helm; echo called >> "$TEST_TMP/submenus" ;;
+esac
+EOF2
+  chmod +x "$STUBS/gum"
+  devenv_menu_run "$MISE_CFG"
+  [ "$DEVENV_CLOUD_WRANGLER" = 1 ]
+  [ "$DEVENV_PLATFORM_HELM" = 1 ]
+  [ "$DEVENV_PLATFORM_KUBECTL" = 0 ]
+  [ "$(wc -l < "$TEST_TMP/submenus" | tr -d ' ')" = 1 ]
 }

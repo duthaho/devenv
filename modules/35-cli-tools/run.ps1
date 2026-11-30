@@ -22,7 +22,7 @@ function Install-Wrangler {
         return
     }
     if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) {
-        Write-DevenvWarn 'Node/npm not on PATH; install Node via 30-toolchains, then re-run -Force -Only 35-cloud-cli.'
+        Write-DevenvWarn 'Node/npm not on PATH; install Node via 30-toolchains, then re-run -Force -Only 35-cli-tools.'
         return
     }
     $spec = Get-DevenvNpmSpec wrangler
@@ -81,7 +81,7 @@ function Install-AwsCli {
             Write-DevenvInfo "AWS CLI $version already installed"
             return
         }
-        Write-DevenvWarn "AWS CLI v1 detected ($version); not replacing it automatically. Remove v1, then re-run -Force -Only 35-cloud-cli."
+        Write-DevenvWarn "AWS CLI v1 detected ($version); not replacing it automatically. Remove v1, then re-run -Force -Only 35-cli-tools."
         return
     }
     if ((Get-DevenvOs) -ne 'windows') { throw 'run.ps1 installs AWS CLI v2 only on Windows' }
@@ -103,12 +103,66 @@ function Install-AwsCli {
     Write-DevenvInfo "AWS CLI $version installed"
 }
 
-if ($env:DEVENV_CLOUD_WRANGLER -ne '1' -and $env:DEVENV_CLOUD_CLOUDFLARED -ne '1' -and $env:DEVENV_CLOUD_AWS -ne '1') {
-    Write-DevenvInfo '35-cloud-cli skipped (select cloud CLIs in the menu or set DEVENV_CLOUD_WRANGLER=1 / DEVENV_CLOUD_CLOUDFLARED=1 / DEVENV_CLOUD_AWS=1)'
-    exit 0
+function Get-DevenvEnvironmentValue {
+    param([Parameter(Mandatory)][string]$Name)
+    return [Environment]::GetEnvironmentVariable($Name, 'Process')
 }
 
+
+function Install-PlatformTool {
+    param(
+        [Parameter(Mandatory)][string]$EnvironmentVariable,
+        [Parameter(Mandatory)][string]$SkipVariable,
+        [Parameter(Mandatory)][string]$Command,
+        [Parameter(Mandatory)][string]$WingetId,
+        [Parameter(Mandatory)][string[]]$VersionArguments,
+        [Parameter(Mandatory)][string]$DisplayName
+    )
+    if ((Get-DevenvEnvironmentValue $EnvironmentVariable) -ne '1') { return }
+    if ((Get-DevenvEnvironmentValue DEVENV_SKIP_PLATFORM_CLI_INSTALL) -eq '1' -or (Get-DevenvEnvironmentValue $SkipVariable) -eq '1') {
+        Write-DevenvInfo "$DisplayName install skipped (DEVENV_SKIP_PLATFORM_CLI_INSTALL or $SkipVariable)"
+        return
+    }
+    if (Get-Command $Command -ErrorAction SilentlyContinue) {
+        Write-DevenvInfo "$DisplayName already installed"
+        return
+    }
+    if ((Get-DevenvOs) -ne 'windows') { throw "run.ps1 installs $DisplayName only on Windows" }
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) { throw "winget is required to install $DisplayName. Install 'App Installer' from the Microsoft Store." }
+    Write-DevenvInfo "winget install $WingetId"
+    & winget install --silent --accept-source-agreements --accept-package-agreements --source winget --id $WingetId
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) { throw "winget install $WingetId failed (exit $LASTEXITCODE)" }
+    Update-DevenvPath
+    if (-not (Get-Command $Command -ErrorAction SilentlyContinue)) { throw "$DisplayName installation completed but '$Command' is unavailable." }
+    & $Command @VersionArguments | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "$DisplayName installation completed but version check failed." }
+    Write-DevenvInfo "$DisplayName installed"
+}
+
+function Install-Kubectl {
+    Install-PlatformTool -EnvironmentVariable DEVENV_PLATFORM_KUBECTL -SkipVariable DEVENV_SKIP_KUBECTL_INSTALL -Command kubectl -WingetId Kubernetes.kubectl -VersionArguments @('version','--client') -DisplayName kubectl
+}
+
+function Install-Helm {
+    Install-PlatformTool -EnvironmentVariable DEVENV_PLATFORM_HELM -SkipVariable DEVENV_SKIP_HELM_INSTALL -Command helm -WingetId Helm.Helm -VersionArguments @('version','--short') -DisplayName Helm
+}
+
+function Install-OpenTofu {
+    Install-PlatformTool -EnvironmentVariable DEVENV_PLATFORM_OPENTOFU -SkipVariable DEVENV_SKIP_OPENTOFU_INSTALL -Command tofu -WingetId OpenTofu.OpenTofu -VersionArguments @('version') -DisplayName OpenTofu
+}
+
+$selected = @('DEVENV_CLOUD_WRANGLER','DEVENV_CLOUD_CLOUDFLARED','DEVENV_CLOUD_AWS',
+    'DEVENV_PLATFORM_KUBECTL','DEVENV_PLATFORM_HELM','DEVENV_PLATFORM_OPENTOFU') |
+    Where-Object { (Get-DevenvEnvironmentValue $_) -eq '1' }
+if (-not $selected) {
+    Write-DevenvInfo '35-cli-tools skipped (no tools selected)'
+    exit 0
+}
 Install-Wrangler
 Install-Cloudflared
 Install-AwsCli
-Write-DevenvInfo '35-cloud-cli: done'
+Install-Kubectl
+Install-Helm
+Install-OpenTofu
+Write-DevenvInfo '35-cli-tools: done'
+exit 0

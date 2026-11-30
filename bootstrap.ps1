@@ -39,8 +39,9 @@ if ($NonInteractive) { $env:DEVENV_NON_INTERACTIVE = '1' }
 function Test-CsvContains { param($Needle, $Csv) return @($Csv -split ',' | Where-Object { $_.Trim() -eq $Needle }).Count -gt 0 }
 
 # Selection aliases retained for one release.
-$Only = (($Only -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } else { $_ } }) -join ',')
-$Skip = (($Skip -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } else { $_ } }) -join ',')
+$Only = (($Only -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } elseif ($_ -in '35-cloud-cli','45-platform-cli') { '35-cli-tools' } else { $_ } }) -join ',')
+$Skip = (($Skip -split ',' | ForEach-Object { if ($_ -in '60-claude','65-ai-cli') { '60-ai' } elseif ($_ -in '35-cloud-cli','45-platform-cli') { '35-cli-tools' } else { $_ } }) -join ',')
+if ($From -in '35-cloud-cli','45-platform-cli') { $From = '35-cli-tools' }
 if ($From -in '60-claude','65-ai-cli') { $From = '60-ai' }
 
 # First-run (or -Reconfigure) curated menu: pick optional modules + languages.

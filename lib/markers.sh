@@ -40,7 +40,14 @@ module_sha() {
   fi
   local root
   root="$(cd "$mod/../.." 2>/dev/null; pwd)" || root=""
-  { cat -- "${files[@]}" 2>/dev/null; if [ -n "$root" ] && [ -f "$root/lib/versions.sh" ]; then . "$root/lib/versions.sh"; devenv_tool_manifest_lines "$(basename "$mod")"; fi; } | _devenv_sha256
+  {
+    cat -- "${files[@]}" 2>/dev/null
+    if [ -n "$root" ] && [ -f "$root/lib/versions.sh" ]; then
+      . "$root/lib/versions.sh"
+      devenv_tool_manifest_lines "$(basename "$mod")"
+    fi
+    if [ "$(basename "$mod")" = "35-cli-tools" ]; then _devenv_cli_selection; fi
+  } | _devenv_sha256
 }
 
 is_done() {
@@ -66,4 +73,14 @@ clear_done() {
   local p
   p="$(marker_path "$module")"
   rm -f "$p"
+}
+
+# Fixed order, LF records; shared with Get-DevenvModuleSha.
+_devenv_cli_selection() {
+  local flag value
+  for flag in DEVENV_CLOUD_WRANGLER DEVENV_CLOUD_CLOUDFLARED DEVENV_CLOUD_AWS DEVENV_PLATFORM_KUBECTL DEVENV_PLATFORM_HELM DEVENV_PLATFORM_OPENTOFU DEVENV_SKIP_NPM_INSTALL DEVENV_SKIP_WRANGLER_INSTALL DEVENV_SKIP_CLOUDFLARED_INSTALL DEVENV_SKIP_AWS_CLI_INSTALL DEVENV_SKIP_PLATFORM_CLI_INSTALL DEVENV_SKIP_KUBECTL_INSTALL DEVENV_SKIP_HELM_INSTALL DEVENV_SKIP_OPENTOFU_INSTALL; do
+    value=0
+    [ "${!flag:-0}" != "1" ] || value=1
+    printf '%s=%s\n' "$flag" "$value"
+  done
 }

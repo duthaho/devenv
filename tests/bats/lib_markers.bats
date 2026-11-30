@@ -41,11 +41,11 @@ load test_helper
   local ai cloud base ai_changed cloud_changed base_changed ps_sha bash_sha
   local ps_manifest ps_markers ps_module
   ai="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/60-ai"')"
-  cloud="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/35-cloud-cli"')"
+  cloud="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/35-cli-tools"')"
   base="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/00-base"')"
   portable_sed_in_place 's/codex.version=latest/codex.version=0.1.2/' "$manifest"
   ai_changed="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/60-ai"')"
-  cloud_changed="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/35-cloud-cli"')"
+  cloud_changed="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/35-cli-tools"')"
   base_changed="$(DEVENV_TOOL_VERSIONS_FILE="$manifest" bash -c 'source "$DEVENV_ROOT/lib/markers.sh"; module_sha "$DEVENV_ROOT/modules/00-base"')"
   [ "$ai" != "$ai_changed" ]; [ "$cloud" = "$cloud_changed" ]; [ "$base" = "$base_changed" ]
   ps_manifest="$(pwsh_path "$manifest")"

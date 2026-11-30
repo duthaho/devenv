@@ -34,12 +34,12 @@ agent-browser.source=npm
 agent-browser.package=agent-browser
 agent-browser.version=0.45.0
 
-wrangler.module=35-cloud-cli
+wrangler.module=35-cli-tools
 wrangler.source=npm
 wrangler.package=wrangler
 wrangler.version=latest
 
-awscli.module=35-cloud-cli
+awscli.module=35-cli-tools
 awscli.source=release
 awscli.version=latest
 # Required only when version is pinned (sha256 of the versioned artifact):
@@ -48,6 +48,6 @@ awscli.version=latest
 # awscli.sha256.macos=
 # awscli.sha256.windows=
 
-kubectl.module=45-platform-cli
+kubectl.module=35-cli-tools
 kubectl.source=repo
 kubectl.version=1.37

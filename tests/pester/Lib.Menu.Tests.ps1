@@ -25,6 +25,9 @@ experimental = true
     }
 
     BeforeEach {
+        $env:DEVENV_CLOUD_WRANGLER = $null
+        $env:DEVENV_CLOUD_CLOUDFLARED = $null
+        $env:DEVENV_CLOUD_AWS = $null
         $env:DEVENV_LANGS = $null
         $env:DEVENV_LANGS_SET = $null
         $env:DEVENV_GUI_ENABLED = $null
@@ -32,6 +35,12 @@ experimental = true
         $env:DEVENV_PLATFORM_HELM = $null
         $env:DEVENV_PLATFORM_OPENTOFU = $null
         $script:DevenvMenuSkip = $null
+    }
+
+    AfterEach {
+        'DEVENV_CLOUD_WRANGLER','DEVENV_CLOUD_CLOUDFLARED','DEVENV_CLOUD_AWS',
+        'DEVENV_PLATFORM_KUBECTL','DEVENV_PLATFORM_HELM','DEVENV_PLATFORM_OPENTOFU' |
+            ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
     }
 
     It 'Get-DevenvMenuLangs lists [tools] keys in order' {
@@ -68,28 +77,28 @@ experimental = true
 
     It 'Invoke-DevenvMenu enables selected cloud CLI tools only' {
         Mock Invoke-DevenvGumChoose {
-            if ($Header -like '*module*') { return @('35-cloud-cli','50-ide') }
+            if ($Header -like '*module*') { return @('35-cli-tools','50-ide') }
             if ($Header -like '*lang*') { return @('node') }
-            if ($Header -like '*cloud CLI*') { return @('wrangler') }
+            if ($Header -like '*CLI tools*') { return @('wrangler') }
             return @()
         }
         Invoke-DevenvMenu $script:cfg
         $env:DEVENV_CLOUD_WRANGLER | Should -Be '1'
-        [string]::IsNullOrEmpty($env:DEVENV_CLOUD_CLOUDFLARED) | Should -BeTrue
-        [string]::IsNullOrEmpty($env:DEVENV_CLOUD_AWS) | Should -BeTrue
+        $env:DEVENV_CLOUD_CLOUDFLARED | Should -Be '0'
+        $env:DEVENV_CLOUD_AWS | Should -Be '0'
     }
 
     It 'Invoke-DevenvMenu enables selected platform CLI tools only' {
         Mock Invoke-DevenvGumChoose {
-            if ($Header -like '*module*') { return @('45-platform-cli','50-ide') }
+            if ($Header -like '*module*') { return @('35-cli-tools','50-ide') }
             if ($Header -like '*lang*') { return @('node') }
-            if ($Header -like '*platform CLI*') { return @('kubectl') }
+            if ($Header -like '*CLI tools*') { return @('kubectl') }
             return @()
         }
         Invoke-DevenvMenu $script:cfg
         $env:DEVENV_PLATFORM_KUBECTL | Should -Be '1'
-        [string]::IsNullOrEmpty($env:DEVENV_PLATFORM_HELM) | Should -BeTrue
-        [string]::IsNullOrEmpty($env:DEVENV_PLATFORM_OPENTOFU) | Should -BeTrue
+        $env:DEVENV_PLATFORM_HELM | Should -Be '0'
+        $env:DEVENV_PLATFORM_OPENTOFU | Should -Be '0'
     }
 
     It 'Invoke-DevenvMenu marks langs set even when none chosen' {
@@ -119,4 +128,43 @@ experimental = true
         [string]::IsNullOrEmpty($env:DEVENV_LANGS) | Should -BeTrue
         [string]::IsNullOrEmpty($script:DevenvMenuSkip) | Should -BeTrue
     }
+    It 'combines cloud and platform choices in a single submenu' {
+        Mock Invoke-DevenvGumChoose {
+            if ($Header -like '*module*') { return @('35-cli-tools') }
+            if ($Header -like '*lang*') { return @('node') }
+            return @('wrangler','helm')
+        }
+        Invoke-DevenvMenu $script:cfg
+        $env:DEVENV_CLOUD_WRANGLER | Should -Be '1'
+        $env:DEVENV_PLATFORM_HELM | Should -Be '1'
+        $env:DEVENV_PLATFORM_KUBECTL | Should -Be '0'
+        Should -Invoke Invoke-DevenvGumChoose -Times 1 -Exactly -ParameterFilter { $Header -eq 'Select CLI tools' }
+    }
+
+    It 'clears inherited flags on an empty CLI selection' {
+        $env:DEVENV_CLOUD_WRANGLER = '1'
+        $env:DEVENV_PLATFORM_KUBECTL = '1'
+        Mock Invoke-DevenvGumChoose {
+            if ($Header -like '*module*') { return @('35-cli-tools') }
+            if ($Header -like '*lang*') { return @('node') }
+            return @()
+        }
+        Invoke-DevenvMenu $script:cfg
+        $env:DEVENV_CLOUD_WRANGLER | Should -Be '0'
+        $env:DEVENV_PLATFORM_KUBECTL | Should -Be '0'
+    }
+
+    It 'clears inherited flags when the CLI submenu is cancelled' {
+        $env:DEVENV_CLOUD_WRANGLER = '1'
+        $env:DEVENV_PLATFORM_KUBECTL = '1'
+        Mock Invoke-DevenvGumChoose {
+            if ($Header -like '*module*') { return @('35-cli-tools') }
+            if ($Header -like '*lang*') { return @('node') }
+            throw 'cancelled'
+        }
+        Invoke-DevenvMenu $script:cfg
+        $env:DEVENV_CLOUD_WRANGLER | Should -Be '0'
+        $env:DEVENV_PLATFORM_KUBECTL | Should -Be '0'
+    }
+
 }

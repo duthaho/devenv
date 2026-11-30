@@ -1,7 +1,7 @@
 # Curated first-run menu: pick optional modules + language toolchains.
 # Dot-source me. Assumes lib/log.ps1 and lib/markers.ps1 are dot-sourced.
 
-$script:DevenvMenuModules        = @('35-cloud-cli','45-platform-cli','50-ide','70-repos','80-gui')
+$script:DevenvMenuModules        = @('35-cli-tools','50-ide','70-repos','80-gui')
 $script:DevenvMenuModulesDefault = @('50-ide','70-repos')
 $script:DevenvMenuSkip           = ''
 
@@ -74,27 +74,21 @@ function Invoke-DevenvMenu {
     $skip = @($script:DevenvMenuModules | Where-Object { $_ -notin $chosenMods })
     $script:DevenvMenuSkip = ($skip -join ',')
     if ('80-gui' -in $chosenMods) { $env:DEVENV_GUI_ENABLED = '1' }
-    if ('35-cloud-cli' -in $chosenMods) {
+    if ('35-cli-tools' -in $chosenMods) {
+        $cliTools = @()
         try {
-            $cloudTools = @(Invoke-DevenvGumChoose -Header 'Select cloud CLI tools' `
-                -Items @('wrangler','cloudflared','aws') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-            if ('wrangler' -in $cloudTools) { $env:DEVENV_CLOUD_WRANGLER = '1' }
-            if ('cloudflared' -in $cloudTools) { $env:DEVENV_CLOUD_CLOUDFLARED = '1' }
-            if ('aws' -in $cloudTools) { $env:DEVENV_CLOUD_AWS = '1' }
+            $cliTools = @(Invoke-DevenvGumChoose -Header 'Select CLI tools' `
+                -Items @('wrangler','cloudflared','aws','kubectl','helm','opentofu') |
+                ForEach-Object { $_.Trim() } | Where-Object { $_ })
         } catch {
-            Write-DevenvWarn "menu: cloud CLI selection cancelled; skipping cloud CLIs ($_)"
+            Write-DevenvWarn "menu: CLI selection cancelled; skipping CLIs ($_)"
         }
-    }
-    if ('45-platform-cli' -in $chosenMods) {
-        try {
-            $platformTools = @(Invoke-DevenvGumChoose -Header 'Select platform CLI tools' `
-                -Items @('kubectl','helm','opentofu') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-            if ('kubectl' -in $platformTools) { $env:DEVENV_PLATFORM_KUBECTL = '1' }
-            if ('helm' -in $platformTools) { $env:DEVENV_PLATFORM_HELM = '1' }
-            if ('opentofu' -in $platformTools) { $env:DEVENV_PLATFORM_OPENTOFU = '1' }
-        } catch {
-            Write-DevenvWarn "menu: platform CLI selection cancelled; skipping platform CLIs ($_)"
-        }
+        $env:DEVENV_CLOUD_WRANGLER = if ('wrangler' -in $cliTools) { '1' } else { '0' }
+        $env:DEVENV_CLOUD_CLOUDFLARED = if ('cloudflared' -in $cliTools) { '1' } else { '0' }
+        $env:DEVENV_CLOUD_AWS = if ('aws' -in $cliTools) { '1' } else { '0' }
+        $env:DEVENV_PLATFORM_KUBECTL = if ('kubectl' -in $cliTools) { '1' } else { '0' }
+        $env:DEVENV_PLATFORM_HELM = if ('helm' -in $cliTools) { '1' } else { '0' }
+        $env:DEVENV_PLATFORM_OPENTOFU = if ('opentofu' -in $cliTools) { '1' } else { '0' }
     }
     # Non-empty flag so "chose no languages" (empty DEVENV_LANGS) still filters
     # to an empty tool set, and survives Windows deleting empty env vars.
