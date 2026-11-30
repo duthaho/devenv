@@ -1,22 +1,22 @@
 . "$PSScriptRoot/TestHelper.ps1"
 
-Describe 'modules/45-platform-cli PowerShell defaults' {
+Describe 'modules/35-cli-tools PowerShell defaults' {
     It 'does not crash under StrictMode when optional environment variables are unset' {
         'DEVENV_PLATFORM_KUBECTL','DEVENV_PLATFORM_HELM','DEVENV_PLATFORM_OPENTOFU',
         'DEVENV_SKIP_PLATFORM_CLI_INSTALL','DEVENV_SKIP_KUBECTL_INSTALL','DEVENV_SKIP_HELM_INSTALL','DEVENV_SKIP_OPENTOFU_INSTALL' |
             ForEach-Object { Remove-Item "Env:$_" -ErrorAction SilentlyContinue }
-        $runOutput = @(& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1') 2>&1)
+        $runOutput = @(& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1') 2>&1)
         $runExitCode = $LASTEXITCODE
         if ($runExitCode -ne 0) { throw "run.ps1 exited $runExitCode`: $($runOutput -join [Environment]::NewLine)" }
-        $runOutput | Should -Match '45-platform-cli skipped'
-        $doctorOutput = @(& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/doctor.ps1') 2>&1)
+        $runOutput | Should -Match '35-cli-tools skipped'
+        $doctorOutput = @(& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/doctor.ps1') 2>&1)
         $doctorExitCode = $LASTEXITCODE
         if ($doctorExitCode -ne 0) { throw "doctor.ps1 exited $doctorExitCode`: $($doctorOutput -join [Environment]::NewLine)" }
         ($doctorOutput -join [Environment]::NewLine) | Should -Match 'opt-in disabled'
     }
 }
 
-Describe 'modules/45-platform-cli/run.ps1 (mocked)' -Tag 'Windows' {
+Describe 'modules/35-cli-tools/run.ps1 (mocked)' -Tag 'Windows' {
     BeforeAll {
         if (-not $IsWindows) { return }
         $script:pwshExe = (Get-Command pwsh).Source
@@ -54,7 +54,7 @@ exit /b 0
     }
 
     It 'installs selected kubectl through winget' -Skip:(-not $IsWindows) {
-        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1')
+        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1')
         $LASTEXITCODE | Should -Be 0
         Get-Content (Join-Path $TestDrive 'calls.log') -Raw | Should -Match 'Kubernetes.kubectl'
     }
@@ -62,7 +62,7 @@ exit /b 0
     It 'installs selected Helm through winget' -Skip:(-not $IsWindows) {
         $env:DEVENV_PLATFORM_KUBECTL = '0'
         $env:DEVENV_PLATFORM_HELM = '1'
-        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1')
+        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1')
         $LASTEXITCODE | Should -Be 0
         Get-Content (Join-Path $TestDrive 'calls.log') -Raw | Should -Match 'Helm.Helm'
     }
@@ -70,21 +70,21 @@ exit /b 0
     It 'installs selected OpenTofu through winget' -Skip:(-not $IsWindows) {
         $env:DEVENV_PLATFORM_KUBECTL = '0'
         $env:DEVENV_PLATFORM_OPENTOFU = '1'
-        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1')
+        & $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1')
         $LASTEXITCODE | Should -Be 0
         Get-Content (Join-Path $TestDrive 'calls.log') -Raw | Should -Match 'OpenTofu.OpenTofu'
     }
 
     It 'skips a selected kubectl install when requested' -Skip:(-not $IsWindows) {
         $env:DEVENV_SKIP_KUBECTL_INSTALL = '1'
-        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1') 2>&1 | Out-String)
+        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1') 2>&1 | Out-String)
         $LASTEXITCODE | Should -Be 0
         $output | Should -Match 'kubectl install skipped'
     }
 
     It 'skips the entire selected module when requested' -Skip:(-not $IsWindows) {
         $env:DEVENV_SKIP_PLATFORM_CLI_INSTALL = '1'
-        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/run.ps1') 2>&1 | Out-String)
+        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1') 2>&1 | Out-String)
         $LASTEXITCODE | Should -Be 0
         $output | Should -Match 'DEVENV_SKIP_PLATFORM_CLI_INSTALL'
         Remove-Item Env:DEVENV_SKIP_PLATFORM_CLI_INSTALL -ErrorAction SilentlyContinue
@@ -94,7 +94,7 @@ exit /b 0
         $env:DEVENV_PLATFORM_KUBECTL = '0'
         $env:DEVENV_PLATFORM_HELM = '0'
         $env:DEVENV_PLATFORM_OPENTOFU = '0'
-        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/45-platform-cli/doctor.ps1') 2>&1 | Out-String)
+        $output = (& $script:pwshExe -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/doctor.ps1') 2>&1 | Out-String)
         $LASTEXITCODE | Should -Be 0
         $output | Should -Match 'kubectl not installed \(opt-in disabled'
         $output | Should -Match 'Helm not installed \(opt-in disabled'

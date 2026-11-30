@@ -4,7 +4,7 @@
 
 # Optional modules the menu offers, and the subset pre-ticked by default
 # (80-gui is opt-in today, so it starts unchecked).
-_DEVENV_MENU_MODULES="35-cloud-cli 45-platform-cli 50-ide 70-repos 80-gui"
+_DEVENV_MENU_MODULES="35-cli-tools 50-ide 70-repos 80-gui"
 _DEVENV_MENU_MODULES_DEFAULT="50-ide 70-repos"
 
 # devenv_menu_langs_available <mise.config.toml> — print the [tools] keys, one
@@ -81,33 +81,30 @@ devenv_menu_run() {
   if _devenv_in_words "80-gui" $chosen_mods; then
     export DEVENV_GUI_ENABLED=1
   fi
-  # Cloud CLIs are independently selectable so an opt-in does not install a
-  # tunnel client or a global npm package the user did not request.
+  # The submenu owns all six flags, including inherited selections.
   # shellcheck disable=SC2086
-  if _devenv_in_words "35-cloud-cli" $chosen_mods; then
-    local cloud_tools
-    cloud_tools="$(gum choose --no-limit --header 'Select cloud CLI tools' wrangler cloudflared aws)" \
-      || { log_warn 'menu: cloud CLI selection cancelled; skipping cloud CLIs'; cloud_tools=""; }
+  if _devenv_in_words "35-cli-tools" $chosen_mods; then
+    local cli_tools
+    cli_tools="$(gum choose --no-limit --header 'Select CLI tools' wrangler cloudflared aws kubectl helm opentofu)" \
+      || { log_warn 'menu: CLI selection cancelled; skipping CLIs'; cli_tools=""; }
+    export DEVENV_CLOUD_WRANGLER=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "wrangler" $cloud_tools; then export DEVENV_CLOUD_WRANGLER=1; fi
+    if _devenv_in_words "wrangler" $cli_tools; then export DEVENV_CLOUD_WRANGLER=1; fi
+    export DEVENV_CLOUD_CLOUDFLARED=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "cloudflared" $cloud_tools; then export DEVENV_CLOUD_CLOUDFLARED=1; fi
+    if _devenv_in_words "cloudflared" $cli_tools; then export DEVENV_CLOUD_CLOUDFLARED=1; fi
+    export DEVENV_CLOUD_AWS=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "aws" $cloud_tools; then export DEVENV_CLOUD_AWS=1; fi
-  fi
-  # Platform CLIs are separately selectable to keep Kubernetes and IaC tools
-  # off machines that do not use them.
-  # shellcheck disable=SC2086
-  if _devenv_in_words "45-platform-cli" $chosen_mods; then
-    local platform_tools
-    platform_tools="$(gum choose --no-limit --header 'Select platform CLI tools' kubectl helm opentofu)" \
-      || { log_warn 'menu: platform CLI selection cancelled; skipping platform CLIs'; platform_tools=""; }
+    if _devenv_in_words "aws" $cli_tools; then export DEVENV_CLOUD_AWS=1; fi
+    export DEVENV_PLATFORM_KUBECTL=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "kubectl" $platform_tools; then export DEVENV_PLATFORM_KUBECTL=1; fi
+    if _devenv_in_words "kubectl" $cli_tools; then export DEVENV_PLATFORM_KUBECTL=1; fi
+    export DEVENV_PLATFORM_HELM=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "helm" $platform_tools; then export DEVENV_PLATFORM_HELM=1; fi
+    if _devenv_in_words "helm" $cli_tools; then export DEVENV_PLATFORM_HELM=1; fi
+    export DEVENV_PLATFORM_OPENTOFU=0
     # shellcheck disable=SC2086
-    if _devenv_in_words "opentofu" $platform_tools; then export DEVENV_PLATFORM_OPENTOFU=1; fi
+    if _devenv_in_words "opentofu" $cli_tools; then export DEVENV_PLATFORM_OPENTOFU=1; fi
   fi
 
   # DEVENV_LANGS_SET marks that the menu made a language choice, so a choice of

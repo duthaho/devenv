@@ -46,6 +46,10 @@ done
 
 # Selection aliases retained for one release.
 _ai_aliases() { printf '%s\n' "$1" | sed -E 's/(^|,)(60-claude|65-ai-cli)(,|$)/\160-ai\3/g; s/(^|,)(60-claude|65-ai-cli)(,|$)/\160-ai\3/g'; }
+_cli_aliases() { printf '%s\n' "$1" | sed -E 's/(^|,)(35-cloud-cli|45-platform-cli)(,|$)/\135-cli-tools\3/g; s/(^|,)(35-cloud-cli|45-platform-cli)(,|$)/\135-cli-tools\3/g'; }
+ONLY="$(_cli_aliases "$ONLY")"
+SKIP="$(_cli_aliases "$SKIP")"
+FROM="$(_cli_aliases "$FROM")"
 ONLY="$(_ai_aliases "$ONLY")"
 SKIP="$(_ai_aliases "$SKIP")"
 FROM="$(_ai_aliases "$FROM")"

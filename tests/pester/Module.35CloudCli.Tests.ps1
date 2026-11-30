@@ -1,6 +1,6 @@
 . "$PSScriptRoot/TestHelper.ps1"
 
-Describe 'modules/35-cloud-cli/run.ps1 (mocked)' -Tag 'Windows' {
+Describe 'modules/35-cli-tools/run.ps1 (mocked)' -Tag 'Windows' {
     BeforeAll {
         if (-not $IsWindows) { return }
         $script:stubs = Join-Path $TestDrive 'stubs'
@@ -45,7 +45,7 @@ exit /b 0
     }
 
     It 'installs selected Wrangler through npm' -Skip:(-not $IsWindows) {
-        & pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli/run.ps1')
+        & pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1')
         $LASTEXITCODE | Should -Be 0
         Get-Content (Join-Path $TestDrive 'calls.log') -Raw | Should -Match 'install -g wrangler'
     }
@@ -61,7 +61,7 @@ echo echo cloudflared 2026.1.0 >> "$script:stubs\cloudflared.cmd"
 exit /b 0
 "@ | Set-Content -Path (Join-Path $script:stubs 'winget.cmd') -Encoding ASCII
 
-        & pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli/run.ps1')
+        & pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1')
         $LASTEXITCODE | Should -Be 0
         Get-Content (Join-Path $TestDrive 'calls.log') -Raw | Should -Match 'install .*Cloudflare.cloudflared'
     }
@@ -75,7 +75,7 @@ exit /b 0
         Remove-Item (Join-Path $script:stubs 'wrangler.cmd') -ErrorAction SilentlyContinue
         Remove-Item (Join-Path $script:stubs 'winget.cmd') -ErrorAction SilentlyContinue
         Remove-Item (Join-Path $script:stubs 'cloudflared.cmd') -ErrorAction SilentlyContinue
-        $output = (& (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli/doctor.ps1') 2>&1 | Out-String)
+        $output = (& (Join-Path $PSHOME 'pwsh.exe') -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/doctor.ps1') 2>&1 | Out-String)
         $LASTEXITCODE | Should -Be 0
         $output | Should -Match 'wrangler not installed \(opt-in disabled'
         $output | Should -Match 'cloudflared not installed \(opt-in disabled'
@@ -87,7 +87,7 @@ exit /b 0
         $env:DEVENV_CLOUD_CLOUDFLARED = '0'
         $env:DEVENV_CLOUD_AWS = '1'
         $env:DEVENV_SKIP_AWS_CLI_INSTALL = '1'
-        $output = (& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli/run.ps1') 2>&1 | Out-String)
+        $output = (& pwsh -NoProfile -File (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1') 2>&1 | Out-String)
         $LASTEXITCODE | Should -Be 0
         $output | Should -Match 'AWS CLI install skipped'
     }
@@ -106,7 +106,7 @@ exit /b 127
         $env:DEVENV_CLOUD_WRANGLER = '0'; $env:DEVENV_CLOUD_CLOUDFLARED = '0'; $env:DEVENV_CLOUD_AWS = '1'
         Mock Invoke-WebRequest { param($Uri, $OutFile) $Uri | Should -Match 'AWSCLIV2-2.9.9.msi'; [IO.File]::WriteAllText($OutFile, 'bad') }
         Mock Start-Process { throw 'msiexec must not run after checksum failure' }
-        { & (Join-Path $env:DEVENV_ROOT 'modules/35-cloud-cli/run.ps1') } | Should -Throw 'E_BAD_SHA awscli.windows'
+        { & (Join-Path $env:DEVENV_ROOT 'modules/35-cli-tools/run.ps1') } | Should -Throw 'E_BAD_SHA awscli.windows'
         Should -Invoke Start-Process -Times 0 -Exactly
         Test-Path (Join-Path $env:TEMP 'AWSCLIV2.msi') | Should -BeFalse
         Remove-Item Env:DEVENV_TOOL_VERSIONS_FILE -ErrorAction SilentlyContinue
