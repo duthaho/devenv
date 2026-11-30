@@ -55,7 +55,7 @@ Describe 'lib/versions.ps1' {
         @{ Code = 'E_SYNTAX'; Body = "$base`nnot a manifest entry`n" },
         @{ Code = 'E_DUPLICATE'; Body = "$base`ncodex.version=latest`n" },
         @{ Code = 'E_MISSING'; Body = ($base -replace '(?m)^codex\.package=.*\r?\n?', '') },
-        @{ Code = 'E_BAD_MODULE'; Body = $base.Replace('codex.module=65-ai-cli','codex.module=missing') },
+        @{ Code = 'E_BAD_MODULE'; Body = $base.Replace('codex.module=60-ai','codex.module=missing') },
         @{ Code = 'E_BAD_SOURCE'; Body = $base.Replace('codex.source=npm','codex.source=registry') },
         @{ Code = 'E_BAD_VERSION'; Body = $base.Replace('codex.version=latest','codex.version=v1.2.3') },
         @{ Code = 'E_MISSING_SHA'; Body = $base.Replace('awscli.version=latest','awscli.version=2.9.9') },

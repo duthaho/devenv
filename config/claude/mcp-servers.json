@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "name": "context7",
+    "json": {
+      "type": "http",
+      "url": "https://mcp.context7.com/mcp"
+    }
+  }
+]

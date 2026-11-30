@@ -2,7 +2,7 @@
 
 [![ci](https://github.com/duthaho/devenv/actions/workflows/ci.yml/badge.svg)](https://github.com/duthaho/devenv/actions/workflows/ci.yml)
 
-One-terminal-command bootstrap for a full development environment. Cross-platform: macOS, Linux, Windows + WSL2. Extends [duthaho/dotfiles](https://github.com/duthaho/dotfiles) with secrets, language toolchains, Docker baseline services, IDEs, and Claude Code tooling.
+One-terminal-command bootstrap for a full development environment. Cross-platform: macOS, Linux, Windows + WSL2. Extends [duthaho/dotfiles](https://github.com/duthaho/dotfiles) with secrets, language toolchains, Docker baseline services, IDEs, and Claude Code + Codex tooling.
 
 ## Quickstart
 
@@ -35,7 +35,7 @@ devenv help                     usage
 
 On a **fresh** machine (no `.done` markers) an interactive `devenv up` opens a
 curated `gum` checklist to pick which **optional modules** (`35-cloud-cli`,
-`50-ide`, `60-claude`, `65-ai-cli`, `70-repos`, `80-gui`) and which **language toolchains** (the
+`45-platform-cli`, `50-ide`, `70-repos`, `80-gui`) and which **language toolchains** (the
 `[tools]` in `30-toolchains`) to install — pre-ticked with today's defaults, so
 just pressing enter reproduces the standard install. The menu is skipped under
 `--non-interactive`, in CI, when there's no TTY, or when `gum` is missing.
@@ -60,10 +60,31 @@ detection, WSL↔Windows interop, `mise`/`direnv` shell hooks, tool shims on
 | `35-cloud-cli`  | Opt-in Wrangler, cloudflared, and AWS CLI v2 (each independently selected)     | all (Wrangler requires npm)            |
 | `40-docker`     | Docker engine + `devenv` network + baseline compose stack                     | all                                    |
 | `50-ide`        | VS Code + Cursor + extension list + settings overlay                          | all (Linux: install warn-and-skip)     |
-| `60-claude`     | Claude Code CLI + MCP servers + plugin packs                                  | all (requires npm from 30-toolchains)  |
-| `65-ai-cli`     | Opt-in OpenAI Codex CLI                                                       | all (requires npm from 30-toolchains)  |
+| `60-ai`         | Claude + Codex, 7 plugins, agent-browser skill/CLI/browser, LSP tools + context7             | all (Node >=22.20/npm from 30-toolchains) |
 | `70-repos`      | Clone configured project repos + run per-repo setup                           | all                                    |
 | `80-gui`        | Opt-in GUI app bundle (Brewfile / winget.json)                                | mac/Linux/Windows (off by default)     |
+
+Claude Code and Codex are installed by default, including in non-interactive mode.
+[60-ai](modules/60-ai/README.md) documents the plugin/skill manifests, Codex skill
+links, LSP binaries, the agent-browser CLI/browser, CI skips, migration aliases
+and keyless context7 (enabled by default). Only two marketplaces and the
+agent-browser standalone skill are declared.
+
+### Intentionally excluded from the default AI environment
+
+| Excluded | Reason |
+| --- | --- |
+| `pr-review-toolkit` | Built-in `/code-review` and `coding-loop:done` cover the approved review workflow. |
+| `mattpocock-skills` | Duplicates the TDD, bugfix, review and research workflows in `coding-loop`. |
+| `ui-ux-pro-max`, `hallmark` | Overlap with the approved `frontend-design` plugin. |
+| `daily`, `interview-coach` | Personal workflows, outside the shared development environment. |
+| `agent-reach` | Overlaps with `research` and web search. |
+| `find-skills` | Skill discovery remains a manual choice outside the curated default set. |
+| `hyperframes`, `hyperframes-*`, `media-use`, `faceless-explainer`, `product-launch-video` | Belong at project scope in the `video-editor` repository. |
+
+context7 is enabled by default. Remove its entry from
+`config/claude/mcp-servers.json` to opt out of future registration. Existing user
+MCP settings and extensions outside the manifest are preserved, never pruned.
 
 ## Configuration
 
@@ -71,6 +92,8 @@ detection, WSL↔Windows interop, `mise`/`direnv` shell hooks, tool shims on
 | ------------------------ | ---------- | ---------------------------------------------------------------- |
 | `config/repos.txt`       | `70-repos` | Repos to clone — one per line: `remote [\| path [\| setup-cmd]]` |
 | `config/tool-versions.txt` | CLI modules | Version policy for externally installed CLIs |
+| `config/ai/manifest.json` | `60-ai` | Pinned marketplaces, plugins and standalone skills |
+| `config/claude/mcp-servers.json` | `60-ai` | Keyless HTTP MCP servers for Claude and Codex |
 | `config/gui/Brewfile`    | `80-gui`   | GUI casks on macOS/Linux/WSL                                     |
 | `config/gui/winget.json` | `80-gui`   | GUI apps on Windows                                              |
 

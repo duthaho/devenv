@@ -1,0 +1,53 @@
+{
+  "skillsCliVersion": "1.9.1",
+  "marketplaces": [
+    {
+      "name": "claude-plugins-official",
+      "repo": "anthropics/claude-plugins-official",
+      "ref": "main",
+      "plugins": [
+        "security-guidance",
+        "pyright-lsp",
+        "typescript-lsp",
+        "commit-commands",
+        "frontend-design"
+      ]
+    },
+    {
+      "name": "skillhub",
+      "repo": "duthaho/skillhub",
+      "ref": "9c43fbafc249c42513b19e57c284ed48ef05591b",
+      "plugins": [
+        "coding-loop",
+        "research"
+      ]
+    }
+  ],
+  "skills": [
+    {
+      "repo": "vercel-labs/agent-browser",
+      "ref": "3f43a2affd9944298104b7bb39d5f241aef85e91",
+      "names": [
+        "agent-browser"
+      ]
+    }
+  ],
+  "tools": [
+    {
+      "name": "pyright",
+      "command": "pyright"
+    },
+    {
+      "name": "typescript",
+      "command": "tsc"
+    },
+    {
+      "name": "typescript-language-server",
+      "command": "typescript-language-server"
+    },
+    {
+      "name": "agent-browser",
+      "command": "agent-browser"
+    }
+  ]
+}

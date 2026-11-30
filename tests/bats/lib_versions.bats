@@ -56,7 +56,7 @@ setup() { TEST_TMP="$(mktemp -d)"; export TEST_TMP; export DEVENV_CACHE_DIR="$TE
       syntax) printf '%s\n' 'not a manifest entry' >> "$TEST_TMP/versions.txt" ;;
       duplicate) printf '%s\n' 'codex.version=latest' >> "$TEST_TMP/versions.txt" ;;
       missing) portable_sed_in_place '/codex.package=/d' "$TEST_TMP/versions.txt" ;;
-      bad_module) portable_sed_in_place 's/codex.module=65-ai-cli/codex.module=missing/' "$TEST_TMP/versions.txt" ;;
+      bad_module) portable_sed_in_place 's/codex.module=60-ai/codex.module=missing/' "$TEST_TMP/versions.txt" ;;
       bad_source) portable_sed_in_place 's/codex.source=npm/codex.source=registry/' "$TEST_TMP/versions.txt" ;;
       bad_version) portable_sed_in_place 's/codex.version=latest/codex.version=v1.2.3/' "$TEST_TMP/versions.txt" ;;
       missing_sha) portable_sed_in_place 's/awscli.version=latest/awscli.version=2.9.9/' "$TEST_TMP/versions.txt" ;;
