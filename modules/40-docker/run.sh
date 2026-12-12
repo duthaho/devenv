@@ -28,7 +28,7 @@ install_linux() {
     log_info "Installing Docker via get.docker.com"
     curl -fsSL https://get.docker.com | sudo sh
   fi
-  if ! getent group docker | grep -q "\b$USER\b"; then
+  if ! grep -q "\b$USER\b" < <(getent group docker); then
     log_info "Adding $USER to docker group"
     sudo usermod -aG docker "$USER"
     log_warn "Log out and back in for group membership to take effect."

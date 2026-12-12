@@ -74,6 +74,25 @@ EOF
   ! grep -q 'compose .* up -d' "$TMP/calls.log"
 }
 
+@test "40-docker: existing membership survives large getent output" {
+  cat > "$STUBS/getent" <<'EOF'
+#!/usr/bin/env bash
+set -e
+printf 'docker:x:999:%s\n' "$USER"
+printf -v padding '%4096s' ''
+for ((i=0; i<256; i++)); do printf '%s\n' "$padding"; done
+EOF
+  run bash "$ROOT/modules/40-docker/run.sh"
+  [ "$status" -eq 0 ]
+  ! grep -q 'usermod -aG docker' "$TMP/calls.log"
+}
+
+@test "40-docker: missing membership adds user to docker group" {
+  run bash "$ROOT/modules/40-docker/run.sh"
+  [ "$status" -eq 0 ]
+  grep -q "usermod -aG docker $USER" "$TMP/calls.log"
+}
+
 @test "40-docker doctor: PASS when stubs report success" {
   run bash "$ROOT/modules/40-docker/doctor.sh"
   [ "$status" -eq 0 ]
