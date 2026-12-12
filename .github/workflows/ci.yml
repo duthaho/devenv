@@ -130,7 +130,7 @@ jobs:
           [ "${{ matrix.os }}" = "macos-latest" ] && skip="--skip 40-docker"
           out=$(./bootstrap.sh --non-interactive $skip 2>&1)
           echo "$out"
-          echo "$out" | grep -q "up-to-date (cached)" || { echo 'second run did not hit cache' ; exit 1 ; }
+          grep -q "up-to-date (cached)" <<< "$out" || { echo 'second run did not hit cache' ; exit 1 ; }
 
   test-windows:
     name: test (windows-latest)
@@ -291,7 +291,8 @@ jobs:
         run: |
           bash bin/devenv services init postgres ciapp
           bash bin/devenv services init mysql    ciapp
-          docker compose -f services/compose.yml --profile default exec -T postgres psql -U dev -d ciapp_dev -c 'select 1' | grep -q ' 1'
+          result=$(docker compose -f services/compose.yml --profile default exec -T postgres psql -U dev -d ciapp_dev -c 'select 1')
+          grep -q ' 1' <<< "$result"
 
       - name: Tear down
         if: always()

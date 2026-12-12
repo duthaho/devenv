@@ -87,7 +87,7 @@ install_windows() {
     log_info "winget install AgileBits.1Password.CLI"
     winget install --silent --accept-source-agreements --accept-package-agreements --source winget --id AgileBits.1Password.CLI || true
   fi
-  if ! powershell.exe -Command "Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like '1Password*'" 2>/dev/null | grep -qi 1password; then
+  if ! grep -qi 1password < <(powershell.exe -Command "Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object DisplayName -like '1Password*'" 2>/dev/null); then
     log_info "winget install 1Password (desktop)"
     winget install --silent --accept-source-agreements --accept-package-agreements --source winget --id AgileBits.1Password || true
   fi
